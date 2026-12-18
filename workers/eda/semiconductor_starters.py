@@ -83,6 +83,12 @@ for key,row in practical_analog.CATALOG.items():
             '전류·입력·출력 파형과 실행한 조건의 판정 근거를 함께 비교하세요.',
             'R/C는 이상적이며 MOS 코너 변경이 수동소자 오차·배선 기생·잡음 검증을 대신하지 않습니다.'],
         'testbench':practical_analog.settings(key)}
+    PRESETS['physical_'+key]={**copy.deepcopy(PRESETS[key]),'title':row['name']+' · 물리 설계',
+        'subtitle':practical_analog.PHYSICAL_SCOPE,'category':'실용 아날로그 블록 · 물리 설계',
+        'physical_core':True,'layout':'physical',
+        'observe':['300 × 300 µm 영역의 MOS·폴리 저항·MIM 소자와 배선을 확인하세요.',
+                   'DRC와 LVS를 실행하고 현재 리비전의 추출 결과를 확인하세요.',
+                   '같은 시험 조건에서 배선 전후 신호를 비교하세요. 공정 승인 검사는 별도입니다.']}
 PRESETS[power_ivr.ID]={'title':power_ivr.CATALOG[power_ivr.ID]['name'],
     'subtitle':power_ivr.CATALOG[power_ivr.ID]['scope'],'category':'전원·온칩 IVR',
     'template_id':power_ivr.ID,'parameters':copy.deepcopy(power_ivr.DEFAULTS),

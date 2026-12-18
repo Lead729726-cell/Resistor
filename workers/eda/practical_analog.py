@@ -1,7 +1,7 @@
 """Editable 1.8-V sensor interface references with actual SKY130 MOS.
 
-R/C are ideal, sources are external test fixtures, and reported results come
-only from ngspice samples. No layout, noise, mismatch or signoff is implied.
+Optional physical projects use SKY130 poly and MIM PCells. Measurements come
+only from ngspice samples. Layout verification requires separate engine runs.
 """
 import copy
 import math
@@ -19,6 +19,12 @@ LIMITS = ['Actual SKY130 MOS schematic reference; ideal R/C and external stimuli
           'No stochastic noise, mismatch, ESD, lifetime or production qualification.',
           'A current source plus input capacitor approximates the sensor; no photodiode junction model.',
           'PVT varies supported MOS corners and supply/temperature; ideal R/C do not gain process variation.']
+PHYSICAL_LIMITS = ['SKY130 poly and MIM models at typical RC, independent of the selected MOS corner.',
+                   'Sensor input capacitance and the hold leakage load are external test fixtures.',
+                   'Verify the current revision with DRC, LVS and PEX before interpreting post-layout measurements.',
+                   'No stochastic noise, mismatch, ESD, lifetime, pad ring or manufacturing signoff.']
+PHYSICAL_SCOPE = 'SKY130 MOS · 폴리 저항 · MIM 커패시터 · 독립 검증이 필요한 배선 레이아웃'
+CHIP_LIMITS = dict(width_um=300., height_um=300., max_area_um2=90000., edge_um=10.)
 CATALOG = {
     'sensor_current_tia': dict(name='센서 전류 입력 · 자체 바이어스 TIA',
         ports=['IIN', 'OUT', *COMMON], analyses=['op', 'ac', 'tran'],
@@ -36,7 +42,7 @@ CATALOG = {
         targets=['상승·하강 임계값 분리', '양의 히스테리시스 폭', '각 램프에서 한 번만 전환']),
 }
 for spec in CATALOG.values():
-    spec.update(physical_supported=False, physical_status='not-generated', category='실용 아날로그 블록',
+    spec.update(physical_supported=True, physical_status='optional-public-pcell', category='실용 아날로그 블록',
                 scope='1.6–1.8V SKY130 · 실제 MOS 계층 · 이상적 R/C · 제작 전용 레이아웃 미생성')
 
 
@@ -101,6 +107,11 @@ def schematic(kind, values):
     return top
 
 
+def requires_high_poly(p):
+    meta=p.get('design_template',{})
+    return meta.get('id')=='sensor_current_tia' and bool(meta.get('physical_adapter'))
+
+
 def spice_tb(p, folder, s, netlist, model_deck, sub):
     kind=p['design_template']['id']; v=parameters(kind,p['design_template']['parameters']); supply=s['supply_V']; analysis=s['analysis']
     if not 1.6<=supply<=1.8: raise EDAError('STIMULUS_RANGE','Practical analog references require 1.6..1.8V.')
@@ -111,6 +122,11 @@ def spice_tb(p, folder, s, netlist, model_deck, sub):
           f'.include "{Path(netlist).as_posix()}"','.options scale=1e-6 method=gear maxord=2',
           f'.temp {s["temperature_C"]}', 'VGND VGND 0 0',f'VDD VPWR VGND {supply:.12g}',
           f'CLOAD OUT VGND {s["load_F"]:.12g}',f'.nodeset v(VCM)={supply/2:.12g}']
+    if p['design_template'].get('physical_adapter'):
+        import practical_passives
+        rows.extend(practical_passives.fixture_lines(kind, v))
+        if kind=='sensor_current_tia':
+            rows.append(f'.nodeset v(OUT)={supply/2:.12g} v(IIN)={supply/2:.12g}')
     names=['OUT','VCM','BIAS','supply_current']; vectors=['v(OUT)','v(VCM)','v(BIAS)','-i(VDD)']; units=['V','V','V','A']
     if kind=='sensor_current_tia':
         current=v['input_current_A']
@@ -185,6 +201,9 @@ def measurements(p, run, s):
         strict_wave(waves[name]); return waves[name]
     result.update(metric_source='actual-ngspice-samples',reference_scope='Directed practical analog schematic criteria.',
                   testbench_output_load_F=s.get('load_F',settings(kind)['load_F']),unverified=list(LIMITS))
+    if p['design_template'].get('physical_adapter'):
+        result.update(reference_scope='Directed SKY130 analog macro criteria with modeled passives.',
+                      unverified=list(PHYSICAL_LIMITS))
     if analysis=='ac':
         gain=required('transimpedance_magnitude'); real=required('transimpedance_real')
         if gain['x'][0]>10 or gain['x'][-1]<1e7: raise EDAError('INCOMPLETE_WAVEFORM','TIA AC evidence needs 10Hz..10MHz coverage.')

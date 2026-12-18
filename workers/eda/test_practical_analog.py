@@ -9,6 +9,8 @@ import digital_units as D
 import design_tools as DT
 import semiconductor_starters as ST
 import native
+import conversion
+import practical_passives as PP
 from geometry import EDAError
 
 
@@ -21,6 +23,40 @@ def fixture(values):
 
 
 class PracticalAnalogQA(unittest.TestCase):
+    def test_generic_pvt_probes_only_actual_nodes(self):
+        import pvt
+        for row,nodes in [
+            ('XR A B VGND sky130_fd_pr__res_high_po_1p41 l=29.74','A B VGND'),
+            ('XC A B sky130_fd_pr__cap_mim_m3_1 w=1 l=1','A B'),
+            ('XM D G S B sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=1','D G S B'),
+            ('XB A B OUT bias_cell','A B OUT'), ('V1 VPWR 0 DC 1.8','VPWR 0')]:
+            self.assertEqual(pvt.top_node_fields(row.split()), nodes.split())
+
+    def test_detect_partial_magic_despite_zero_exit(self):
+        import server
+        raw = ("Couldn't find wire at 8186 9659\nError in extracting node VPWR\n"
+               "Nets extracted: 22 (0.305556)\nNets output: 21 (0.291667)\n")
+        self.assertIn("Error in extracting node VPWR",server.extraction_diagnostics(raw)['errors'])
+        missing = raw[raw.index("Nets extracted:"):]
+        self.assertTrue(server.extraction_diagnostics(missing,True)['errors'])
+        self.assertTrue(server.extraction_diagnostics("",True)['errors'])
+        clean = missing.replace("output: 21","output: 22")
+        self.assertFalse(server.extraction_diagnostics(clean,True)['errors'])
+        warning=server.extraction_diagnostics(clean+"Warning: viali at 7 9 smaller than extract section allows\n",True)
+        self.assertTrue(warning['contact_warnings'] and warning['errors'])
+        self.assertTrue(server.extraction_diagnostics(clean+'Orphaned node NET_A\n',True)['errors'])
+
+    def test_existing_shape_ids_are_stable_on_import(self):
+        import geometry
+        import klayout.db as k
+        layout=k.Layout()
+        cell=layout.create_cell('DUT')
+        cell.shapes(layout.layer(67,20)).insert(k.Box(0,0,1000,1000))
+        self.assertTrue(geometry.assign_ids(layout))
+        identity=geometry.identity_hash(layout)
+        self.assertFalse(geometry.assign_ids(layout))
+        self.assertEqual(geometry.identity_hash(layout),identity)
+
     def test_starter_modes_materialize_exact_native_testbench_and_parameters(self):
         for kind in P.CATALOG:
             for mode,corner,temp,supply in [('nominal','tt',27,1.8),('slow_hot','ss',125,1.62),('fast_cold','ff',-40,1.8)]:
@@ -86,7 +122,104 @@ class PracticalAnalogQA(unittest.TestCase):
             self.assertIn('sky130_fd_pr__nfet_01v8',text)
             self.assertIn('sky130_fd_pr__pfet_01v8_hvt',text)
             self.assertNotIn('POLY(',text)
-            self.assertFalse(P.CATALOG[kind]['physical_supported'])
+            self.assertTrue(P.CATALOG[kind]['physical_supported'])
+
+    def test_realizable_presets_keep_schematic_mode_and_reset_verification(self):
+        for kind in P.CATALOG:
+            for mode in ('nominal','slow_hot','fast_cold'):
+                logical=ST.configuration(kind,mode)
+                mask=ST.configuration('physical_'+kind,mode)
+                self.assertEqual(mask['template_id'],kind)
+                self.assertEqual(mask['parameters'],logical['parameters'])
+                self.assertEqual(mask['testbench'],logical['testbench'])
+                self.assertFalse(logical['physical_core'])
+                self.assertTrue(mask['physical_core'])
+                self.assertEqual(mask['metadata']['layout_scope'],'physical')
+                self.assertEqual(mask['metadata']['verification'],'not-run')
+
+    def test_physical_conversion_partition_and_repeated_routing(self):
+        for kind,extra,fixture in (
+                ('sensor_current_tia',{'input_F':3e-12},'CSENSOR_EXT IIN VGND 3e-12'),
+                ('adc_track_hold',{'leakage_Ohm':2e9},'RLEAK_EXT HOLD VCM 2000000000'),
+                ('sensor_schmitt',{},None)):
+            p=project(kind)
+            p.update(ports=P.CATALOG[kind]['ports'],schematic=P.schematic(kind,extra),pdk_id='sky130A')
+            p['design_template'].update(parameters=extra,layout_status='not-generated',physical_verification='pass')
+            before=copy.deepcopy(p)
+            flat,settings,rows,sources=conversion.forward_input(p,{})
+            self.assertEqual(settings['chip_limits'],P.CHIP_LIMITS)
+            self.assertFalse(sources)
+            self.assertTrue(native.validate(flat)['valid'])
+            self.assertEqual(p,before)
+            fixtures=conversion.practical_fixtures(p)
+            self.assertEqual(len(fixtures),int(fixture is not None))
+            self.assertEqual(PP.fixture_lines(kind,extra),[fixture] if fixture else [])
+            self.assertEqual(flat,PP.materialize(kind,p['schematic'],extra)[0])
+            self.assertFalse(set(f['source_device'] for f in fixtures) & {d['id'].split(':')[0] for d in flat['devices']})
+            for d in flat['devices']:
+                if d['kind'] not in ('resistor','capacitor'):
+                    continue
+                self.assertIn(d['model'],native.PASSIVE_MODELS)
+                for key in ('w_um','l_um'):
+                    self.assertAlmostEqual(d['parameters'][key]*100,round(d['parameters'][key]*100))
+                if d['kind']=='resistor':
+                    self.assertEqual(d['pins']['B'],'VGND')
+            report=dict(passive_replacements=rows,external_fixtures=fixtures)
+            meta=conversion.template_after_forward(p,report)
+            self.assertEqual(meta['physical_verification'],'not-run')
+            self.assertEqual(meta['reference_scope'],P.PHYSICAL_SCOPE)
+            self.assertEqual(meta['external_fixtures'],fixtures)
+            self.assertFalse(meta['manufacturing_signoff'])
+            self.assertEqual(meta['unverified'],P.PHYSICAL_LIMITS)
+            physical={**p,'schematic':flat,'design_template':meta}
+            with patch.object(PP,'materialize',side_effect=AssertionError('double materialization')):
+                rerouted,second,records,_=conversion.forward_input(physical,settings)
+            self.assertEqual((rerouted,second,records),(flat,settings,rows))
+            with tempfile.TemporaryDirectory() as folder:
+                tb=P.spice_tb(physical,folder,native.testbench(P.settings(kind)),'d.spice','m.spice',flat['ports'])[0]
+                observed=[l for l in tb.read_text().splitlines() if l.startswith(('CSENSOR_EXT','RLEAK_EXT'))]
+                self.assertEqual(observed,[fixture] if fixture else [])
+
+    def test_fixture_and_substrate_integrity(self):
+        kind='adc_track_hold'
+        p=project(kind)
+        p.update(ports=P.CATALOG[kind]['ports'],schematic=P.schematic(kind,{}),pdk_id='sky130A')
+        with self.assertRaises(EDAError):
+            conversion.forward_input(p,{'body_net':'VPWR'})
+        flat,_,rows,_=conversion.forward_input(p,{})
+        with self.assertRaises(EDAError):
+            conversion.template_after_forward(p,dict(passive_replacements=rows,external_fixtures=[]))
+        meta=conversion.template_after_forward(p,dict(passive_replacements=rows,external_fixtures=conversion.practical_fixtures(p)))
+        meta['external_fixtures'][0]['value_SI']=42
+        with self.assertRaises(EDAError):
+            conversion.forward_input({**p,'design_template':meta,'schematic':flat},{})
+        storage=p['schematic']['cells']['PRACTICAL_SAMPLE_SWITCH']
+        leakage=next(d for d in storage['devices'] if d['name']=='EXPLICIT_HOLD_LEAKAGE')
+        leakage['pins']['-']='VGND'
+        with self.assertRaises(EDAError):
+            conversion.forward_input(p,{})
+
+    def test_feedback_series_is_electrically_continuous_and_recoverable(self):
+        k='sensor_current_tia'
+        flat,rows,_=PP.materialize(k,P.schematic(k,{}))
+        bank=[d for d in flat['devices'] if '.FEEDBACK_RESISTANCE:' in d['id']]
+        self.assertEqual(len(bank),22)
+        self.assertEqual(bank[0]['pins']['+'],'OUT')
+        self.assertEqual(bank[-1]['pins']['-'],'IIN')
+        self.assertEqual(sum(d['model']=='sky130_fd_pr__res_high_po_1p41' for d in bank),20)
+        self.assertTrue(all(a['pins']['-']==b['pins']['+'] for a,b in zip(bank,bank[1:])))
+        self.assertAlmostEqual(sum(d['parameters']['value'] for d in bank),200000)
+        self.assertLess(abs(rows[-1]['nominal_geometry_SI']-200000),25)
+        self.assertTrue(P.requires_high_poly({'design_template':{'id':k,'physical_adapter':'sky130-pcell-library-v1'}}))
+        self.assertFalse(P.requires_high_poly(project(k)))
+        text='.subckt rh A B GND\nX0 A B GND sky130_fd_pr__res_high_po_1p41 l=29.74\n.ends\n'
+        parsed=conversion.parse_extracted(text,'rh')
+        self.assertTrue(parsed['ready'],parsed['issues'])
+        d=parsed['schematic']['devices'][0]
+        self.assertAlmostEqual(d['parameters']['value'],7100.9675,places=3)
+        self.assertEqual(d['parameters']['w_um'],1.41)
+        self.assertEqual(d['pins'],{'+':'A','-':'B','B':'GND'})
+        self.assertFalse(conversion.parse_extracted(text.replace('1p41','0p35'),'rh')['ready'])
 
     def test_parameters_reject_nonfinite_unknown_boolean_and_dimension_errors(self):
         for kind in P.CATALOG:

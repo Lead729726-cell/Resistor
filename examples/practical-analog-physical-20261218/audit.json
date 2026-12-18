@@ -1,0 +1,855 @@
+{
+  "schema_version": 1,
+  "edition": "indust",
+  "script_sha256": "fff9e66fb676a13e48b3f1898c7a6692302c74ee337d9ca6060c0668c7b520fe",
+  "klayout": "0.30.5",
+  "matplotlib": "3.10.7",
+  "scope": "GDS/OASIS mask, project bundle, report and PEX checks. With --cap-only the exact same-GDS capacitance pair matrix is required. No foundry signoff.",
+  "blocks": [
+    {
+      "kind": "sensor_current_tia",
+      "geometry": {
+        "top": "sensor_current_tia",
+        "dbu_um": 0.001,
+        "bbox_um": [
+          10.3,
+          10.0,
+          283.51,
+          270.86
+        ],
+        "width_um": 273.21,
+        "oas_mask_match": true,
+        "height_um": 260.86,
+        "bbox_area_um2": 71269.5606,
+        "mask_counts": {
+          "65/20": 19,
+          "65/44": 200,
+          "94/20": 89,
+          "93/44": 37,
+          "66/20": 50,
+          "66/44": 8794,
+          "95/20": 69,
+          "67/20": 357,
+          "67/44": 2715,
+          "68/20": 507,
+          "68/44": 169,
+          "69/20": 507,
+          "69/44": 169,
+          "70/20": 338,
+          "79/20": 11,
+          "66/13": 31,
+          "64/20": 6,
+          "78/44": 6,
+          "86/20": 20,
+          "70/5": 28,
+          "70/44": 95505,
+          "71/20": 159,
+          "89/44": 20,
+          "71/5": 12,
+          "71/16": 6
+        },
+        "pins": [
+          {
+            "name": "BIAS",
+            "layer": 71,
+            "x_um": 10.6,
+            "y_um": 67.19
+          },
+          {
+            "name": "IIN",
+            "layer": 71,
+            "x_um": 11.8,
+            "y_um": 63.59
+          },
+          {
+            "name": "OUT",
+            "layer": 71,
+            "x_um": 13.0,
+            "y_um": 69.59
+          },
+          {
+            "name": "VCM",
+            "layer": 71,
+            "x_um": 21.400000000000002,
+            "y_um": 64.79
+          },
+          {
+            "name": "VGND",
+            "layer": 71,
+            "x_um": 22.6,
+            "y_um": 11.8
+          },
+          {
+            "name": "VPWR",
+            "layer": 71,
+            "x_um": 23.8,
+            "y_um": 10.3
+          }
+        ]
+      },
+      "model_inventory": {
+        "sky130_fd_pr__cap_mim_m3_1": {
+          "count": 20,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__nfet_01v8": {
+          "count": 13,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__res_xhigh_po_1p41": {
+          "count": 11,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__pfet_01v8_hvt": {
+          "count": 6,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__res_high_po_1p41": {
+          "count": 20,
+          "max_sorted_dimension_delta_nm": 0.0
+        }
+      },
+      "primitive_count": 70,
+      "checks": {
+        "project_bundle_and_snapshot": true,
+        "drc_current_inputs_and_native_outputs": true,
+        "lvs_current_inputs_and_native_outputs": true,
+        "pex_current_inputs_and_native_outputs": true,
+        "common_schematic_hash": true,
+        "mask_and_oasis_equal_at_zero_dbu_tolerance": true,
+        "unmerged_model_dimensions": true,
+        "direct_mask_envelope": true,
+        "direct_pin_labels": true,
+        "single_named_top": true,
+        "port_sets": true,
+        "poly_active_metal_mim_present": true,
+        "drc_zero_markers": true,
+        "final_unique": true,
+        "no_mismatch_diagnostics": true,
+        "no_bad_groups": true,
+        "matched_top_counts": true,
+        "pin_map_equal": true,
+        "netlist_rc_counts": true,
+        "complete_net_coverage": true,
+        "no_contact_warnings": true,
+        "no_native_extraction_errors": true,
+        "valid_distributed_rc": true,
+        "pex_terminal_correspondence": true,
+        "capacitance_pair_matrix_conserved": true
+      },
+      "readback_passed": true,
+      "distributed_rc": {
+        "mapped_nets": 40,
+        "shorted_nets": {},
+        "split_nets": {},
+        "unassigned_capacitors": 0,
+        "unassigned_resistors": 0,
+        "interconnect_resistors": 30513,
+        "interconnect_capacitors": 237,
+        "positive_resistors": 30513,
+        "positive_capacitors": 223,
+        "zero_capacitors": 14,
+        "native_floating_annotations": 34,
+        "all_capacitor_endpoints_bound_by_resistors_or_terminals": true,
+        "pairs_with_multiple_capacitance_records": 0,
+        "lumped_inter_net_capacitance_fF": 2403.62924,
+        "largest_net_pairs_fF": [
+          [
+            "SELF_BIAS__VCM_RAW",
+            "VGND",
+            981.33
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__COMP",
+            "SELF_BIAS__VCM_BUFFER__PRE",
+            243.55999999999997
+          ],
+          [
+            "SENSOR_CURRENT_FRONTEND__CURRENT_AMPLIFIER__COMP",
+            "SENSOR_CURRENT_FRONTEND__CURRENT_AMPLIFIER__PRE",
+            240.99
+          ],
+          [
+            "VGND",
+            "VPWR",
+            117.45999999999998
+          ],
+          [
+            "IIN",
+            "OUT",
+            102.16
+          ],
+          [
+            "SENSOR_CURRENT_FRONTEND__CURRENT_AMPLIFIER__COMP",
+            "VGND",
+            63.59490000000001
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__COMP",
+            "VGND",
+            50.584700000000005
+          ],
+          [
+            "IIN",
+            "VGND",
+            43.25650000000001
+          ],
+          [
+            "SENSOR_CURRENT_FRONTEND__CURRENT_AMPLIFIER__PRE",
+            "VGND",
+            28.722600000000003
+          ],
+          [
+            "OUT",
+            "VGND",
+            23.347900000000003
+          ],
+          [
+            "BIAS",
+            "VGND",
+            21.925400000000003
+          ],
+          [
+            "RF_SERIES_9",
+            "VGND",
+            21.449100000000005
+          ]
+        ],
+        "scope": "Terminals and ports traced through actual parasitic resistors. Modelled poly resistors remain devices. Inter-net capacitance omits capacitors internal to one resistive component.",
+        "native_node_errors": [],
+        "orphan_attachments": [],
+        "undersized_contact_warnings": []
+      },
+      "sha256": {
+        "drc-manifest.json": "0fc077c9b8224a9e19e743e85d11bfbd9c5b23292a0d9c2cc907bf92d7db5de9",
+        "drc-status.json": "efbdb95b5d6f47cd06f035a6cd5fc5e7809fbe5dd87e37f0b2a2825fc43b9bbb",
+        "drc-stdout.log": "4353dff28f6b0d2db88de5ed63984c0e129b58a69df051253985d66f218813c5",
+        "drc.tcl": "e44c0a58466bdb7d167c0e80ad97f7fdd8d27a273dfccb272c4bb49065f06ecd",
+        "extract-lvs.tcl": "2c543409b9b2690ec75cf4e5ddfb721ef89dc8da236176a05dfc18903556ee04",
+        "layout.oas": "ed35e653f43c54ea02f65d437d43a2fe3e9e9898a64f727f04a85cf9516fc53b",
+        "layout.spice": "d507c9ada1f127ec565b59a5429748e273b92beb44030c81b02817486a632ec5",
+        "lvs-manifest.json": "272cdf6b2d243cb44fa9f2e6abbd98c6a8cce2e8cca6e857627b01542ed87d82",
+        "lvs-stdout.log": "0812317272d63f0e2b01e47405da5da01469c8c18e823467b6174a6f86f60230",
+        "lvs.json": "4e25cdd9ec7432537392f1cf040996fbb06adbf200673e5e4f533343bcb7d008",
+        "lvs.log": "b633fa2b419edf905b5c26847578c5618741dc6efaaa3327a853c6f197592619",
+        "magic-drc.log": "95555c7a3a648a9d4b17f05045a62f976d1eb420760236e7fa58d9b92ce398a0",
+        "magic-extract.log": "b557a359853db76c71b8a81f3cd36ccf99126d1b41107f9b1d1279f0f2e19153",
+        "magic-pex.log": "b0dad14101b04207fc7a7c176e79135a6f78c491bb1f53b792b71ee5846bcd08",
+        "markers.tsv": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "netgen-lvs.log": "6aaf157119269cc92ec29a279cc39ab0cb083895ea2c02c1bcf6e6a6c47919a7",
+        "pdk-lock.json": "f8bf88e28b08df804a5d7f4225fab55c6b7526edc8c9f28857853170fddc59aa",
+        "pex-manifest.json": "c656eb1ce2c785104ffe3a3b0a3cee050164966afd4720cb44669e58e44b26a2",
+        "pex-quality.json": "154f842aaf3d7c487efe45716d7c8fb703982084364be834e6793bc314cc37eb",
+        "pex-stdout.log": "713987461000f4231d1f7b9cab1879902f1d1331c65f36082c3a190c9fc5216c",
+        "pex.spice": "a8c45542f46d3297712c8d8afafdd0a19398036ed1437cac317f89352d7e612d",
+        "pex.tcl": "5190fe7e1b7eb8219bc9b12fab1fda10b274e31fc864d866ac7c41a58cf96edd",
+        "project.json": "692931a1cc20119b33f27e9255d3d4e6b86659b7d6d2de67b4e6252db5008254",
+        "reference.spice": "3309ec9839917d5de5d5326d250594f13ed5f47ed68cea355e0d0e270ce46a86",
+        "routing-report.json": "d045211077351fcd204f1fb1eeb254e4cbd1119a3c65a6712c82cd9fa47c10a7",
+        "sensor_current_tia.ext": "13c82b5c3ac9542de30323045d2ec4910344a0be5db3ec8af6c15ee5ba280687",
+        "sensor_current_tia.gds": "4905a4210e8969a8cbd606d227998f79fe2afa3713eea15691bf83837b0a969c",
+        "sensor_current_tia.nodes": "4d7e7e12905774b4a366cbd483275931ee5559f56041e60267ec789cbcc2055b",
+        "sensor_current_tia.register.zip": "1a0392889217dfb542b471e217116a3597224a6a6cf3e9f5ae368026060f15da",
+        "sensor_current_tia.res.ext": "401da81961758b6cadade8aeb5f0cf435a2e1ed273a4dcdf94bc33220357bbfa",
+        "sensor_current_tia.sim": "65656b9f09798fd122b5312ebfccf1965505299dc379dfe030921a1c9001ced3",
+        "verification.json": "2d7c34d98efc539243a2440032bc955d83d6258a2623ff6bfa9a4dc9a7c280f4"
+      },
+      "independent_capacitance": {
+        "gds_sha256": "4905a4210e8969a8cbd606d227998f79fe2afa3713eea15691bf83837b0a969c",
+        "spice_sha256": "0d99c4cb1bb2dae3a50954eb90bbafc120931208bf77d5778e7a4be4fe064a11",
+        "magicrc_sha256": "fda8e5896ab95629ecfe6e877607d76e8f0074c380f0c46fcc0d6129be0b1dc3",
+        "cap_only_entries": 237,
+        "cap_only_inter_net_fF": 2403.62924,
+        "absolute_L1_fF": 0.0,
+        "relative_L1": 0.0,
+        "matrix_consistent": true,
+        "scope": "Separate Magic C-only GDS readback compared with the resistor-collapsed RC matrix. Tolerance is the larger of 0.001 fF and 0.1% of C-only inter-net capacitance.",
+        "pair_breakdown": {
+          "to_ground": {
+            "C_only_fF": 1552.2456300000001,
+            "RC_collapsed_fF": 1552.2456300000001,
+            "absolute_L1_fF": 0.0,
+            "lost_positive_pairs": 0
+          },
+          "other_pairs": {
+            "C_only_fF": 851.38361,
+            "RC_collapsed_fF": 851.38361,
+            "absolute_L1_fF": 0.0,
+            "lost_positive_pairs": 0
+          }
+        },
+        "pair_matrix_sha256": "f3c40af9dd43bd08dfeb61b47da4e3f79ae8e0b969f42b226c93404eed03019a",
+        "magic_log_sha256": "e93f94841dbde06e7579314e7fb77858c207982f4a231a2e4fbafb054d975043",
+        "tcl_sha256": "dbc895e8520266e637d62475e4d1421bf1fae15bb60310ea7ed8ce5ffb485fce",
+        "exact_matrix_match": true
+      }
+    },
+    {
+      "kind": "adc_track_hold",
+      "geometry": {
+        "top": "adc_track_hold",
+        "dbu_um": 0.001,
+        "bbox_um": [
+          10.3,
+          10.0,
+          246.29,
+          223.41
+        ],
+        "width_um": 235.99,
+        "oas_mask_match": true,
+        "height_um": 213.41,
+        "bbox_area_um2": 50362.6259,
+        "mask_counts": {
+          "65/20": 23,
+          "65/44": 128,
+          "94/20": 77,
+          "93/44": 47,
+          "66/20": 40,
+          "66/44": 4562,
+          "95/20": 55,
+          "67/20": 261,
+          "67/44": 1817,
+          "68/20": 357,
+          "68/44": 119,
+          "69/20": 357,
+          "69/44": 119,
+          "70/20": 269,
+          "79/20": 9,
+          "66/13": 9,
+          "64/20": 8,
+          "78/44": 8,
+          "70/5": 9,
+          "70/44": 119399,
+          "71/20": 180,
+          "89/44": 24,
+          "71/5": 13,
+          "71/16": 8
+        },
+        "pins": [
+          {
+            "name": "BIAS",
+            "layer": 71,
+            "x_um": 10.6,
+            "y_um": 69.59
+          },
+          {
+            "name": "CLK",
+            "layer": 71,
+            "x_um": 11.8,
+            "y_um": 64.79
+          },
+          {
+            "name": "HOLD",
+            "layer": 71,
+            "x_um": 13.0,
+            "y_um": 67.19
+          },
+          {
+            "name": "OUT",
+            "layer": 71,
+            "x_um": 16.6,
+            "y_um": 71.99
+          },
+          {
+            "name": "VCM",
+            "layer": 71,
+            "x_um": 21.400000000000002,
+            "y_um": 63.59
+          },
+          {
+            "name": "VGND",
+            "layer": 71,
+            "x_um": 22.6,
+            "y_um": 11.8
+          },
+          {
+            "name": "VIN",
+            "layer": 71,
+            "x_um": 23.8,
+            "y_um": 65.99
+          },
+          {
+            "name": "VPWR",
+            "layer": 71,
+            "x_um": 25.0,
+            "y_um": 10.3
+          }
+        ]
+      },
+      "model_inventory": {
+        "sky130_fd_pr__cap_mim_m3_1": {
+          "count": 24,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__nfet_01v8": {
+          "count": 15,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__pfet_01v8_hvt": {
+          "count": 8,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__res_xhigh_po_1p41": {
+          "count": 9,
+          "max_sorted_dimension_delta_nm": 0.0
+        }
+      },
+      "primitive_count": 56,
+      "checks": {
+        "project_bundle_and_snapshot": true,
+        "drc_current_inputs_and_native_outputs": true,
+        "lvs_current_inputs_and_native_outputs": true,
+        "pex_current_inputs_and_native_outputs": true,
+        "common_schematic_hash": true,
+        "mask_and_oasis_equal_at_zero_dbu_tolerance": true,
+        "unmerged_model_dimensions": true,
+        "direct_mask_envelope": true,
+        "direct_pin_labels": true,
+        "single_named_top": true,
+        "port_sets": true,
+        "poly_active_metal_mim_present": true,
+        "drc_zero_markers": true,
+        "final_unique": true,
+        "no_mismatch_diagnostics": true,
+        "no_bad_groups": true,
+        "matched_top_counts": true,
+        "pin_map_equal": true,
+        "netlist_rc_counts": true,
+        "complete_net_coverage": true,
+        "no_contact_warnings": true,
+        "no_native_extraction_errors": true,
+        "valid_distributed_rc": true,
+        "pex_terminal_correspondence": true,
+        "capacitance_pair_matrix_conserved": true
+      },
+      "readback_passed": true,
+      "distributed_rc": {
+        "mapped_nets": 22,
+        "shorted_nets": {},
+        "split_nets": {},
+        "unassigned_capacitors": 0,
+        "unassigned_resistors": 0,
+        "interconnect_resistors": 13032,
+        "interconnect_capacitors": 178,
+        "positive_resistors": 13032,
+        "positive_capacitors": 169,
+        "zero_capacitors": 9,
+        "native_floating_annotations": 14,
+        "all_capacitor_endpoints_bound_by_resistors_or_terminals": true,
+        "pairs_with_multiple_capacitance_records": 0,
+        "lumped_inter_net_capacitance_fF": 2662.1364099999996,
+        "largest_net_pairs_fF": [
+          [
+            "SELF_BIAS__VCM_RAW",
+            "VGND",
+            979.5199999999999
+          ],
+          [
+            "HOLD",
+            "VGND",
+            492.02
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__COMP",
+            "SELF_BIAS__VCM_BUFFER__PRE",
+            242.79000000000002
+          ],
+          [
+            "HOLD_READOUT_BUFFER__COMP",
+            "HOLD_READOUT_BUFFER__PRE",
+            240.55999999999997
+          ],
+          [
+            "VGND",
+            "VPWR",
+            132.78000000000003
+          ],
+          [
+            "HOLD_READOUT_BUFFER__COMP",
+            "VGND",
+            66.1761
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__COMP",
+            "VGND",
+            52.3007
+          ],
+          [
+            "HOLD_READOUT_BUFFER__PRE",
+            "VGND",
+            26.005500000000005
+          ],
+          [
+            "BIAS",
+            "VGND",
+            23.328100000000003
+          ],
+          [
+            "OUT",
+            "VGND",
+            23.0768
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__PRE",
+            "VGND",
+            20.9782
+          ],
+          [
+            "HOLD_READOUT_BUFFER__COMP",
+            "OUT",
+            17.847
+          ]
+        ],
+        "scope": "Terminals and ports traced through actual parasitic resistors. Modelled poly resistors remain devices. Inter-net capacitance omits capacitors internal to one resistive component.",
+        "native_node_errors": [],
+        "orphan_attachments": [],
+        "undersized_contact_warnings": []
+      },
+      "sha256": {
+        "adc_track_hold.ext": "913086c90f69a0573545b096dafdbf85c377b1188a4748ba3626e47486ec8144",
+        "adc_track_hold.gds": "862be71066a1012c9314fe0533785dddb9c76569f55d38ed0ebbb0bae52f1155",
+        "adc_track_hold.nodes": "7668fc1214e474624e5cddf40f2c207c22b1abea3665b2deaa79b471027ddedd",
+        "adc_track_hold.register.zip": "099a989c8af88412257588f1af275da79ded3b92416455fd4301f0e4216f38b3",
+        "adc_track_hold.res.ext": "a2fda835aa8f3c066fe6ab94dc9843491e2e900ca76a695a4e531e8254dbccee",
+        "adc_track_hold.sim": "b3a7ad6c9d13191f39c0c6330f4f0e66bd751c8ef77d0d4ad06d9d5bb9e3e073",
+        "drc-manifest.json": "17772401fbb419374b31056eeccc259d9c1d3e950b27e5581f0c9c80f142bbb9",
+        "drc-status.json": "efbdb95b5d6f47cd06f035a6cd5fc5e7809fbe5dd87e37f0b2a2825fc43b9bbb",
+        "drc-stdout.log": "3eac0174f985686c4173f17b4e0f7f3c37986668af74399890502020c12baf1f",
+        "drc.tcl": "7e332723d3098b56255cdbf5f00b6614f95892fead34588ac93a5c3bd0ac59f3",
+        "extract-lvs.tcl": "912520ae46c1fb5dac5c1f011c75bdbd4b36cea398ef8f2359e2ad881ed85659",
+        "layout.oas": "f0640bd80a24c99f50d8ab186803fd9faadf1becd0c8af2eeadbca6d67b6b767",
+        "layout.spice": "c2304cd6fcdbf98f7dde69d724a41d2d7ff79ddfe0f02f2ab525b5f928ca1ce5",
+        "lvs-manifest.json": "0ca1019067cb31a5980e180fe8ce9b07d5b6b3f841610e1adb2fb2457f546219",
+        "lvs-stdout.log": "5b7136628d188dbbe1e6cfe5459079e645942bf64abef8a2b3a2c94814d7a485",
+        "lvs.json": "2078d4fc9ae98bfd76a1ec97f9bef0f4e2274bb908f79f67e9a3713c0ee643c1",
+        "lvs.log": "12051aa43166048c5c4e0664d561b9f3f905bfd68d8e0d3f0040827104b64956",
+        "magic-drc.log": "9e6f374f7271a496d3a2f8738799f9f42dde757df7f981e440a9a7bd13ea206e",
+        "magic-extract.log": "bc860f7f71700296aeaa616aa82fa6cb5b9eb10914e6d7c27c7816a12409fe04",
+        "magic-pex.log": "f987be1d85b741dfbc4782aa86ef84b565a1fcfd4943e5904954a75e011d656a",
+        "markers.tsv": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "netgen-lvs.log": "1e947b67cc1bb03a2160509a6d1065d0dc3675e107bea7ec6127e1f65d67a6ed",
+        "pdk-lock.json": "f8bf88e28b08df804a5d7f4225fab55c6b7526edc8c9f28857853170fddc59aa",
+        "pex-manifest.json": "e6604517554e40377a139ae246ebb46c711535366136420945865e26ec6edb68",
+        "pex-quality.json": "aeedbf546f4a5848459e685a10202d961417cafec573bf5cbc2513922b83cbc5",
+        "pex-stdout.log": "3020851ea6e6350ec8b48cac156485e7d850f82cc83a85eed136d115c32cd4b3",
+        "pex.spice": "c0abb758bf6a146458e0dd4ffe91ba21fe69dcfe873026c6811cfe630117dee8",
+        "pex.tcl": "2825030b90f53861504c93ab7f7d0639d67a8792dd6e4ccf3393a887dfc4ad2b",
+        "project.json": "8da73e7834c86a9df7f1586cb4bc2a43ca62a339ab961891fa540802a481184d",
+        "reference.spice": "eaf894d75b1af7603c2c96398dff1c53a47209585c0e05edce891c190896b9c5",
+        "routing-report.json": "90ad8ee41268372f825ca5c9357eb4f93613b69a724299b96627cc362266ed6e",
+        "verification.json": "87b44efcb8eba502abb4eacec6694920e325772996c41103ddf13e1544700924"
+      },
+      "independent_capacitance": {
+        "gds_sha256": "862be71066a1012c9314fe0533785dddb9c76569f55d38ed0ebbb0bae52f1155",
+        "spice_sha256": "41f37a673aefd268704cd0d3f7f37148c5b2803265c17c103e06795a64596bfe",
+        "magicrc_sha256": "fda8e5896ab95629ecfe6e877607d76e8f0074c380f0c46fcc0d6129be0b1dc3",
+        "cap_only_entries": 178,
+        "cap_only_inter_net_fF": 2662.1364099999996,
+        "absolute_L1_fF": 0.0,
+        "relative_L1": 0.0,
+        "matrix_consistent": true,
+        "scope": "Separate Magic C-only GDS readback compared with the resistor-collapsed RC matrix. Tolerance is the larger of 0.001 fF and 0.1% of C-only inter-net capacitance.",
+        "pair_breakdown": {
+          "to_ground": {
+            "C_only_fF": 1914.25675,
+            "RC_collapsed_fF": 1914.25675,
+            "absolute_L1_fF": 0.0,
+            "lost_positive_pairs": 0
+          },
+          "other_pairs": {
+            "C_only_fF": 747.8796600000001,
+            "RC_collapsed_fF": 747.8796600000001,
+            "absolute_L1_fF": 0.0,
+            "lost_positive_pairs": 0
+          }
+        },
+        "pair_matrix_sha256": "cece849252a6fe64fc8802d6efd7b3c5509ea3035fae2a99f72378d1ec8b0402",
+        "magic_log_sha256": "81a3c5e8ec271fd5ae6a79bc947f7582ba8b62e92858abe05d36716733241b01",
+        "tcl_sha256": "09c60ee7b0e6ae9e8185a92e06042767572daefa862f3217e0ab0a41b6d0a0fc",
+        "exact_matrix_match": true
+      }
+    },
+    {
+      "kind": "sensor_schmitt",
+      "geometry": {
+        "top": "sensor_schmitt",
+        "dbu_um": 0.001,
+        "bbox_um": [
+          10.3,
+          10.0,
+          282.97,
+          236.45000000000002
+        ],
+        "width_um": 272.67,
+        "oas_mask_match": true,
+        "height_um": 226.45000000000002,
+        "bbox_area_um2": 61746.121499999994,
+        "mask_counts": {
+          "65/20": 17,
+          "65/44": 208,
+          "94/20": 85,
+          "93/44": 35,
+          "66/20": 56,
+          "66/44": 9314,
+          "95/20": 69,
+          "67/20": 363,
+          "67/44": 2737,
+          "68/20": 519,
+          "68/44": 173,
+          "69/20": 519,
+          "69/44": 173,
+          "70/20": 329,
+          "79/20": 35,
+          "66/13": 35,
+          "64/20": 6,
+          "78/44": 6,
+          "70/5": 33,
+          "70/44": 74636,
+          "71/20": 127,
+          "89/44": 15,
+          "71/5": 11,
+          "71/16": 7
+        },
+        "pins": [
+          {
+            "name": "BIAS",
+            "layer": 71,
+            "x_um": 10.6,
+            "y_um": 62.39
+          },
+          {
+            "name": "OUT",
+            "layer": 71,
+            "x_um": 13.0,
+            "y_um": 68.39
+          },
+          {
+            "name": "SUM",
+            "layer": 71,
+            "x_um": 17.8,
+            "y_um": 67.19
+          },
+          {
+            "name": "VCM",
+            "layer": 71,
+            "x_um": 19.0,
+            "y_um": 64.79
+          },
+          {
+            "name": "VGND",
+            "layer": 71,
+            "x_um": 20.2,
+            "y_um": 11.8
+          },
+          {
+            "name": "VIN",
+            "layer": 71,
+            "x_um": 21.400000000000002,
+            "y_um": 65.99
+          },
+          {
+            "name": "VPWR",
+            "layer": 71,
+            "x_um": 22.6,
+            "y_um": 10.3
+          }
+        ]
+      },
+      "model_inventory": {
+        "sky130_fd_pr__res_xhigh_po_1p41": {
+          "count": 35,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__nfet_01v8": {
+          "count": 11,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__pfet_01v8_hvt": {
+          "count": 6,
+          "max_sorted_dimension_delta_nm": 0.0
+        },
+        "sky130_fd_pr__cap_mim_m3_1": {
+          "count": 15,
+          "max_sorted_dimension_delta_nm": 0.0
+        }
+      },
+      "primitive_count": 67,
+      "checks": {
+        "project_bundle_and_snapshot": true,
+        "drc_current_inputs_and_native_outputs": true,
+        "lvs_current_inputs_and_native_outputs": true,
+        "pex_current_inputs_and_native_outputs": true,
+        "common_schematic_hash": true,
+        "mask_and_oasis_equal_at_zero_dbu_tolerance": true,
+        "unmerged_model_dimensions": true,
+        "direct_mask_envelope": true,
+        "direct_pin_labels": true,
+        "single_named_top": true,
+        "port_sets": true,
+        "poly_active_metal_mim_present": true,
+        "drc_zero_markers": true,
+        "final_unique": true,
+        "no_mismatch_diagnostics": true,
+        "no_bad_groups": true,
+        "matched_top_counts": true,
+        "pin_map_equal": true,
+        "netlist_rc_counts": true,
+        "complete_net_coverage": true,
+        "no_contact_warnings": true,
+        "no_native_extraction_errors": true,
+        "valid_distributed_rc": true,
+        "pex_terminal_correspondence": true,
+        "capacitance_pair_matrix_conserved": true
+      },
+      "readback_passed": true,
+      "distributed_rc": {
+        "mapped_nets": 44,
+        "shorted_nets": {},
+        "split_nets": {},
+        "unassigned_capacitors": 0,
+        "unassigned_resistors": 0,
+        "interconnect_resistors": 33151,
+        "interconnect_capacitors": 243,
+        "positive_resistors": 33151,
+        "positive_capacitors": 220,
+        "zero_capacitors": 23,
+        "native_floating_annotations": 37,
+        "all_capacitor_endpoints_bound_by_resistors_or_terminals": true,
+        "pairs_with_multiple_capacitance_records": 0,
+        "lumped_inter_net_capacitance_fF": 1932.42736,
+        "largest_net_pairs_fF": [
+          [
+            "SELF_BIAS__VCM_RAW",
+            "VGND",
+            985.4699999999998
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__COMP",
+            "SELF_BIAS__VCM_BUFFER__PRE",
+            234.88
+          ],
+          [
+            "VGND",
+            "VPWR",
+            108.59
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__COMP",
+            "VGND",
+            52.096500000000006
+          ],
+          [
+            "HYSTERESIS_NETWORK_POSITIVE_FEEDBACK_R0_N15",
+            "VGND",
+            22.8008
+          ],
+          [
+            "BIAS",
+            "VGND",
+            21.319600000000005
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__PRE",
+            "VGND",
+            21.1413
+          ],
+          [
+            "VCM",
+            "VGND",
+            20.727
+          ],
+          [
+            "HYSTERESIS_NETWORK_POSITIVE_FEEDBACK_R0_N15",
+            "OUT",
+            15.710700000000001
+          ],
+          [
+            "SELF_BIAS__VCM_BUFFER__PRE",
+            "SELF_BIAS__VCM_RAW",
+            14.997
+          ],
+          [
+            "SUM",
+            "VGND",
+            13.8558
+          ],
+          [
+            "OUT",
+            "VGND",
+            13.1457
+          ]
+        ],
+        "scope": "Terminals and ports traced through actual parasitic resistors. Modelled poly resistors remain devices. Inter-net capacitance omits capacitors internal to one resistive component.",
+        "native_node_errors": [],
+        "orphan_attachments": [],
+        "undersized_contact_warnings": []
+      },
+      "sha256": {
+        "drc-manifest.json": "474e0f0b05072d39f868281532c70e05688abb936910e62d26f34399dd5096a9",
+        "drc-status.json": "efbdb95b5d6f47cd06f035a6cd5fc5e7809fbe5dd87e37f0b2a2825fc43b9bbb",
+        "drc-stdout.log": "0faf7338cb85fbf335c7e9ac102347f4e748b5ff4b900d211ac0e49565574204",
+        "drc.tcl": "b43911cb06026007af52de56477108fa08fd220a66691332ebda1511585d5a44",
+        "extract-lvs.tcl": "84fef7aa47ed4a2a572fc9d06322c06c82df82575a8da2adf8aecb51340dfee2",
+        "layout.oas": "5943348170fba4ddeaafb04b540bcfbf70fac5fa3e08018034da26b382a39875",
+        "layout.spice": "8f61425dc39d6a211ea1323b16e784ee01054a25a53b2ce0e9658f2fb5fd82b3",
+        "lvs-manifest.json": "d3d9256162ea73ad5490cef1c352e454e384939625db5a0e7fac6ae72ff8356b",
+        "lvs-stdout.log": "69d536cdcfd8b79e5118c326dc1fcc8d12fba5fa1fe92d35c165f37759dc34ca",
+        "lvs.json": "8725af5fff2e168ad1423f87b0a2b02ec949f73cf8105c742d9fbf600d55c4cd",
+        "lvs.log": "55d4ff521f146b4716f6ad7ed905e9eb0510af07f94fda63d336116a29222322",
+        "magic-drc.log": "85f4b04ab5f8cfd97c8b761bc4605b3025eb8bde21b694b71a77ffebdadc523a",
+        "magic-extract.log": "d381ef4597c3048d694204c3cfc6e79fecdb650925cc971089776b7a0ff3386c",
+        "magic-pex.log": "48e76d1eabc0c9e6d59c75fbed32ef24eceafd94f8bdc1e6251611b13c0043f4",
+        "markers.tsv": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "netgen-lvs.log": "c44cc1c63b5b84811e1bf1ea96db0d24f960ee8c51c14235af8f94e63a5c0d6e",
+        "pdk-lock.json": "f8bf88e28b08df804a5d7f4225fab55c6b7526edc8c9f28857853170fddc59aa",
+        "pex-manifest.json": "f76c069640c6645cf7d64893c9e29520e0fc62c55d535d519a4f0432726075db",
+        "pex-quality.json": "9276e07f354cba6f657c313c0f725fff126f24190546a39374541cb5c5dc81c7",
+        "pex-stdout.log": "93906b7b0ddd95d438b812ec4ec9ceabee04220b9ad100b01b4f2fdcdb8354ec",
+        "pex.spice": "1626a6aacab99f9fcc4d704988c1484b29c341b889bf22d202f0e74ac2d31ac5",
+        "pex.tcl": "a52f1cfc88ea7e314b4d97cdd0808213cec6240a26abf6c19e26dafbaadcd862",
+        "project.json": "1c1130270d3d57ac913fbfc310b5544bf900e5e0f7d362cb6f100ce89e47a25c",
+        "reference.spice": "27ca300db7ad33214d1a217590eeae221cb15b8332c97bd9ca9848b59a8cabac",
+        "routing-report.json": "25187f0a6931694836aa9fd9fe7736b00ddbc1464a454479e519f91733d2c3c2",
+        "sensor_schmitt.ext": "e850bbfec448352b832f169e2e0d7e14fb397b95ba00e816d0f093a9fcd3945a",
+        "sensor_schmitt.gds": "4d35fddf2a32839cb54345885d225b6e153470dba68415fe2aa557a1e8cf443a",
+        "sensor_schmitt.nodes": "f0acc9f18df0a6d5d46272e7867f0c1dd1ef18f8bdb4f8f2b00994b39c3294c9",
+        "sensor_schmitt.register.zip": "0403c71b91d13a80d2801653064503de40d8513ac5958f9c53216c069b86a1f2",
+        "sensor_schmitt.res.ext": "6756224d323adf0323fe73523482fc3e9f5ee92ea32d01e0841966af4427fd50",
+        "sensor_schmitt.sim": "4f8b57e73580eb8efd7810acfc02c239d9072ba59bba8a0edcdd17143537d49e",
+        "verification.json": "8bdb648bcc936521639578ab6d52722ce6476b18631428c5e74c1c92cdb327f1"
+      },
+      "independent_capacitance": {
+        "gds_sha256": "4d35fddf2a32839cb54345885d225b6e153470dba68415fe2aa557a1e8cf443a",
+        "spice_sha256": "5261203e2ac713a3ed611c51b2369cb928cbefed0ddf2717d519d29a290f881b",
+        "magicrc_sha256": "fda8e5896ab95629ecfe6e877607d76e8f0074c380f0c46fcc0d6129be0b1dc3",
+        "cap_only_entries": 243,
+        "cap_only_inter_net_fF": 1932.42736,
+        "absolute_L1_fF": 0.0,
+        "relative_L1": 0.0,
+        "matrix_consistent": true,
+        "scope": "Separate Magic C-only GDS readback compared with the resistor-collapsed RC matrix. Tolerance is the larger of 0.001 fF and 0.1% of C-only inter-net capacitance.",
+        "pair_breakdown": {
+          "to_ground": {
+            "C_only_fF": 1450.6640599999998,
+            "RC_collapsed_fF": 1450.6640599999998,
+            "absolute_L1_fF": 0.0,
+            "lost_positive_pairs": 0
+          },
+          "other_pairs": {
+            "C_only_fF": 481.7633,
+            "RC_collapsed_fF": 481.7633,
+            "absolute_L1_fF": 0.0,
+            "lost_positive_pairs": 0
+          }
+        },
+        "pair_matrix_sha256": "86f878991db1187cf8aa10644eea725b4467e118b3c7536ee8e275c76364024a",
+        "magic_log_sha256": "0055adf9750d857379694883cc41ec04a1233d21d5737a9dbcc8793c38ed8458",
+        "tcl_sha256": "f2ecdc5501cac6116ed25b21ecef14427265c8028d8cb5be7009a33c6a1129fe",
+        "exact_matrix_match": true
+      }
+    }
+  ],
+  "all_readbacks_passed": true,
+  "capacitance_matrix_consistent": true,
+  "manufacturing_signoff": false
+}

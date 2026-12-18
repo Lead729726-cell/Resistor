@@ -1,6 +1,6 @@
 # Resistor
 
-**실용 아날로그 블록 · Resistor Indust 최신 소스**: 자체 바이어스 센서 TIA, ADC 입력 Track/Hold, 히스테리시스 비교기를 편집 가능한 SKY130 MOS 계층으로 추가했습니다. [설계 파일·실제 해석 파형·사용 조건](examples/practical-analog-20261112/README.md). 실제 ngspice의 OP/AC/과도 해석과 네 가지 조건 조합을 확인하며, 이상적 R/C를 사용한 회로도 레퍼런스입니다. 물리 레이아웃과 제조 검증은 포함하지 않습니다.
+**실용 아날로그 블록 · Resistor Indust** · 센서 TIA, ADC 입력 Track/Hold, 히스테리시스 비교기의 [SKY130A 배선 레이아웃과 배선 전후 검증](examples/practical-analog-physical-20261218/README.md)을 제공합니다. 각 매크로에서 Magic DRC, Netgen LVS, RC 추출과 ngspice 비교를 실행했습니다. [첫 회로도와 이상적 R/C 실험](examples/practical-analog-20261112/README.md)도 그대로 열 수 있습니다. 제조 signoff는 별도입니다.
 
 **단계별 팝업 작업대**: 작업 시작 → 분야 → 도구 → 조건 확인 순서로 진행합니다. 탐색·속성·결과와 회로도·레이아웃 설정을 필요할 때 열고, 이전·다음 이동 중 입력을 유지합니다. 생성·설정 적용·실제 해석은 마지막 명시적 버튼으로 실행합니다. [사용법과 검증 범위](docs/guided-workbench.md).
 

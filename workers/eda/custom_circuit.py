@@ -51,7 +51,8 @@ def spice_tb(p,folder,settings,netlist):
     if not nodes or len(nodes)>256:raise EDAError('CUSTOM_ANALYSIS_LIMIT','Custom numerical trace supports 1..256 actual nets.')
     if analysis=='tran' and any(d.get('stimulus') for d in sources) and settings['duration_s']/settings['step_s']*len(nodes)>2000000:raise EDAError('TRANSIENT_TRACE_LIMIT','Dynamic runs support at most 2 million nominal voltage samples; shorten duration, reduce scope or use an adequate larger time step.')
     modeled=any(d.get('model') for d in p['schematic']['devices'])
-    deck=design_tools.supported_model_deck(folder,settings['corner']) if modeled else None
+    high_poly=any(d.get('model')=='sky130_fd_pr__res_high_po_1p41' for d in p['schematic']['devices'])
+    deck=design_tools.supported_model_deck(folder,settings['corner'],high_poly=high_poly) if modeled else None
     actual_ports=declared_ports(netlist,p['cell'],p['ports'])
     lines=['Resistor explicit custom flat circuit',*([f'.include "{deck.as_posix()}"'] if deck else []),'.options scale=1e-6',f'.include "{Path(netlist).as_posix()}"',f'.temp {settings["temperature_C"]}', 'XU '+' '.join(actual_ports)+' '+p['cell']]
     for i,d in enumerate(p.get('conversion',{}).get('external_sources',[])):

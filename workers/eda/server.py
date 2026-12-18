@@ -155,7 +155,7 @@ def put_run(r):
 def snapshot_dir(p,revision=None): return STATE/'projects'/p['id']/'snapshots'/str(p['revision'] if revision is None else revision)
 def load_layout(p):
     l=k.Layout(); l.read(str(snapshot_dir(p)/'layout.oas')); return l
-def commit(p,l,parent=None,analysis_configuration=False):
+def commit(p,l,parent=None,analysis_configuration=False,*,verified_oasis=None):
     if p.get('chip_limits'):
         import floorplan
         floorplan.enforce(l,p['cell'],p['chip_limits'])
@@ -166,8 +166,13 @@ def commit(p,l,parent=None,analysis_configuration=False):
     d=snapshot_dir(p)
     if DB.execute('SELECT 1 FROM history WHERE project_id=? AND revision=?',(p['id'],p['revision'])).fetchone(): raise EDAError('HISTORY_DIVERGENCE','An immutable revision already exists.')
     d.mkdir(parents=True,exist_ok=True)
-    geo.assign_ids(l); p['dbu_um']=l.dbu; p['layers']=pdk_registry.layers(l,p['analysis_setup']['profile_id']) if p.get('analysis_setup') else interchange.layer_palette(l,p) if p.get('interchange_layout') else profile.layers(l)
-    l.write(str(d/'layout.oas'))
+    added_ids=geo.assign_ids(l)
+    p['dbu_um']=l.dbu; p['layers']=pdk_registry.layers(l,p['analysis_setup']['profile_id']) if p.get('analysis_setup') else interchange.layer_palette(l,p) if p.get('interchange_layout') else profile.layers(l)
+    # Re-encoding an unchanged OASIS can reorder the polygons. Magic's
+    # extresist fragmentation then depends on the order of a bundle import.
+    if verified_oasis is not None and not added_ids:
+        (d/'layout.oas').write_bytes(verified_oasis)
+    else:l.write(str(d/'layout.oas'))
     if analysis_configuration:p['analysis_setup']['layout_sha256']=profile.sha(d/'layout.oas')
     saved=copy.deepcopy(p); saved['runs']=[]
     dump(d/'project.json',saved); dump(d/'pdk-lock.json',profile.provenance())
@@ -314,7 +319,8 @@ def import_bundle(params):
             if incoming['revision']<=parent: raise EDAError('REVISION_CONFLICT','Restore must advance authority revision.',{'current_revision':parent})
         p.update(next_revision=max(incoming.get('next_revision',incoming['revision']+1),incoming['revision']+1))
     else: raise EDAError('UNSUPPORTED','Bundle modes are new, replace, and restore.')
-    p['runs']=[]; p['grid_dbu']=max(1,int(p.get('grid_dbu',1))); result=commit(p,l,parent)
+    p['runs']=[]; p['grid_dbu']=max(1,int(p.get('grid_dbu',1)))
+    result=commit(p,l,parent,verified_oasis=entries['layout.oas'] if practical_layout(p) else None)
     # Preserve original locked source provenance; local available PDK remains separately diagnosed.
     (snapshot_dir(p)/'pdk-lock.json').write_bytes(entries['pdk-lock.json'])
     return result
@@ -483,7 +489,10 @@ def export_layout(params):
     if fmt not in ('gds','oas'): raise EDAError('UNSUPPORTED','Supported exchange formats: GDSII and OASIS.')
     d=STATE/'projects'/p['id']/'exports'; d.mkdir(exist_ok=True)
     basename=re.sub(r'[^A-Za-z0-9_-]','_',p['cell'])[:128]
-    dest=d/f"{basename}-r{p['revision']}.{fmt}"; l.write(str(dest))
+    dest=d/f"{basename}-r{p['revision']}.{fmt}"
+    if fmt=='gds':write_job_gds(l,p,dest)
+    elif practical_layout(p):shutil.copyfile(snapshot_dir(p)/'layout.oas',dest)
+    else:l.write(str(dest))
     after=k.Layout(); after.read(str(dest)); before_hash=geo.semantic_hash(l,l.cell(p['cell'])); after_hash=geo.semantic_hash(after,after.cell(p['cell']))
     # Exchange metadata preserves the editable design, never historical solver
     # payloads. Runs may contain hundreds of MB and exceed our own 2 MiB import
@@ -553,6 +562,18 @@ def testbench_validator(p):
     if kind in design_tools.adc16.CATALOG:return design_tools.adc16.settings
     return native.testbench
 
+def practical_layout(p):
+    meta=p.get('design_template') or {}
+    return bool(meta.get('physical_adapter')) and meta.get('id') in design_tools.practical_analog.CATALOG
+
+def write_job_gds(layout,p,dest):
+    if practical_layout(p):
+        # Identical stream bytes for export, DRC, LVS, PEX and simulation.
+        options=k.SaveLayoutOptions()
+        options.gds2_write_timestamps=False
+        layout.write(str(dest),options)
+    else:layout.write(str(dest))
+
 def start_job(params,kind):
     p=get_project(params['project_id'])
     if not isinstance(p['cell'],str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',p['cell']): raise EDAError('UNSUPPORTED_NAME','Imported cell name is outside the supported engine identifier subset.')
@@ -587,7 +608,9 @@ def start_job(params,kind):
     missing=[name for name in required if not shutil.which(name)]
     if missing:raise EDAError('TOOL_MISSING','Install/connect the actual local tools before running: '+', '.join(missing),{'required_tools':missing,'runtime_kind':RUNTIME_KIND})
     rid=uuid.uuid4().hex; folder=STATE/'runs'/rid; folder.mkdir(parents=True)
-    shutil.copyfile(snapshot_dir(p)/'layout.oas',folder/'input.oas'); l=load_layout(p); l.write(str(folder/f"{p['cell']}.gds")); dump(folder/'project.json',p)
+    shutil.copyfile(snapshot_dir(p)/'layout.oas',folder/'input.oas')
+    write_job_gds(load_layout(p),p,folder/f"{p['cell']}.gds")
+    dump(folder/'project.json',p)
     run={'id':rid,'project_id':p['id'],'kind':kind,'revision':p['revision'],'execution_status':'queued','analysis_result':'unknown','freshness':'current','artifacts':{},'manifest_path':str(folder/'manifest.json'),'input_signature':input_signature()}
     if kind=='simulation':run['analysis_stage']='post-layout' if params.get('post_layout') else 'pre-layout'
     put_run(run); POOL.submit(execute_job,run,p,copy.deepcopy(params),folder); return run
@@ -665,6 +688,18 @@ quit -noprompt
     run.update(analysis_result='fail' if markers else 'pass',markers=markers,message=f'Magic {style}: {len(markers)} native violation rectangles. Selected deck; no signoff.')
     run['artifacts']['markers']=str(folder/'markers.tsv')
 
+def extraction_diagnostics(log,strict=False):
+    # Magic can exit successfully after skipping an entire net.
+    errors=re.findall(r"^\s*((?:Error in extracting node|Couldn't find wire at)\b[^\r\n]*)",log,re.M|re.I)
+    counts={key:int(value) for key,value in re.findall(r'^Nets (extracted|output):\s*(\d+)',log,re.M)}
+    if strict and (set(counts)!={'extracted','output'} or counts['extracted']!=counts['output'] or counts['output']==0):
+        errors.append('Incomplete extresist net accounting: '+str(counts))
+    contacts=re.findall(r'^Warning: .*smaller than extract section allows.*$',log,re.M)
+    if strict:
+        errors.extend(contacts)
+        errors.extend(re.findall(r'^.*Orphaned node.*$',log,re.M|re.I))
+    return dict(net_counts=counts,errors=errors,contact_warnings=contacts)
+
 def extract(run,p,folder,manifest,pex=False,resources=None):
     script=folder/('pex.tcl' if pex else 'extract-lvs.tcl')
     text=magic_input(p,folder,resources)+'''extract all
@@ -679,8 +714,12 @@ ext2spice subcircuit top on
     text+=f"ext2spice hierarchy {'off' if pex else 'on'}\n"
     if pex:
         # 8.3.582 predates automatic resistance extraction (8.3.597): generate SIM/NODE first.
-        text+='''ext2sim labels on
-ext2sim
+        text+='ext2sim labels on\n'
+        # With these flat macros, passing C through .sim as well as .ext
+        # introduces extra ground capacitance. Keep .sim for R only and
+        # emit all native coupled C from .ext once, via ext2spice below.
+        if practical_layout(p):text+='ext2sim cthresh infinite\n'
+        text+='''ext2sim
 extresist tolerance 0.001
 extresist all
 ext2spice extresist on
@@ -691,7 +730,7 @@ ext2spice merge none
     else: text+='ext2spice lvs\n'
     dest=folder/('pex.spice' if pex else 'layout.spice')
     text+=f'ext2spice -o {{{dest}}}\nquit -noprompt\n'; script.write_text(text)
-    process(run,folder,magic_args(folder,script,resources),'magic-pex' if pex else 'magic-extract',manifest,timeout=600 if p.get('digital_unit',{}).get('kind')=='cpu16' else 120)
+    log=process(run,folder,magic_args(folder,script,resources),'magic-pex' if pex else 'magic-extract',manifest,timeout=600 if p.get('digital_unit',{}).get('kind')=='cpu16' else 120)
     if not dest.is_file(): raise EDAError('PARSER_FAILED','Magic exited without an extracted SPICE netlist.')
     content=dest.read_text(); mos=len(re.findall(r'^X\S+',content,re.M)); caps=len(re.findall(r'^C\S+',content,re.M)); resistors=len(re.findall(r'^R\S+',content,re.M))
     if not re.search(r'^\.subckt\s',content,re.M|re.I): raise EDAError('PARSER_FAILED','Extracted netlist has no top subcircuit.')
@@ -708,9 +747,15 @@ ext2spice merge none
                 number=float(numeric[1])*scales[suffix] if numeric and suffix in scales else float('nan')
                 if not math.isfinite(number) or number<0:invalid.append(row)
         quality=folder/'pex-quality.json'
-        quality.write_text(json.dumps({'valid':not invalid,'invalid_elements':invalid,'resistors':resistors,'capacitors':caps,'output_hierarchy':False,'scope':'Native Magic interconnect RC; no clamping, deletion or synthetic parasitics.'},indent=2))
+        diagnostic=extraction_diagnostics(log,practical_layout(p))
+        if practical_layout(p) and (not resistors or not caps):
+            diagnostic['errors'].append('Missing required interconnect R or C.')
+        quality.write_text(json.dumps({'valid':not invalid and not diagnostic['errors'],**diagnostic,'invalid_elements':invalid,'resistors':resistors,'capacitors':caps,'output_hierarchy':False,'scope':'Native Magic interconnect RC; no clamping, deletion or synthetic parasitics.'},indent=2))
         run['artifacts']['pex_quality']=str(quality)
         manifest['settings']['extraction']={'cthresh_fF':0,'rthresh_ohm':0,'extresist_tolerance':.001,'hierarchy':False,'intrinsic_parasitics':'Original MOS model retained; additional layout interconnect R/C extracted by Magic.','mapping':'Native .ext/.nodes retained; no exact spatial RC heatmap.'}
+        if practical_layout(p):
+            manifest['settings']['extraction'].update(ext2sim_cthresh='infinite',capacitance_source='Native .ext via ext2spice, net-lumped C with distributed R.')
+        if diagnostic['errors']:raise EDAError('EXTRACTION_INVALID','Incomplete native PEX. '+' / '.join(diagnostic['errors'][:4]))
         if invalid:raise EDAError('EXTRACTION_INVALID',f'Native PEX contains {len(invalid)} negative or non-finite R/C values; original netlist and quality report retained.')
         run.update(analysis_result='pass',message=f'Actual Magic RC extraction: {resistors} resistors, {caps} capacitors. Zero counts reflect native thresholds, not inserted elements.')
     else: run['artifacts']['layout_netlist']=str(dest)
@@ -722,8 +767,10 @@ def lvs(run,p,folder,manifest):
     process(run,folder,cmd,'netgen-lvs',manifest,timeout=600 if p.get('digital_unit',{}).get('kind')=='cpu16' else 120)
     if not report.is_file(): raise EDAError('PARSER_FAILED','Netgen did not produce comparison report.')
     content=report.read_text(errors='replace')
-    if 'Circuits match uniquely.' in content and 'Property errors were found.' not in content: result='pass'
-    elif any(t in content for t in ('Circuits do not match.','Property errors were found.','Netlists do not match.','Circuits match with','failed pin matching')): result='fail'
+    if any(t in content for t in ('Circuits do not match.','Property errors were found.','Netlists do not match.','Circuits match with','failed pin matching')): result='fail'
+    elif practical_layout(p):
+        result='pass' if re.search(r'^Final result: Circuits match uniquely\.\s*\.?\s*\Z',content,re.M) and 'Cell pin lists are equivalent.' in content else 'fail'
+    elif 'Circuits match uniquely.' in content: result='pass'
     else: raise EDAError('PARSER_FAILED','Netgen result is not recognized; report preserved.')
     run.update(analysis_result=result,message='Actual Netgen comparison: '+('circuits match uniquely.' if result=='pass' else 'connectivity or property mismatch; inspect native report.'))
     run['artifacts'].update(reference_netlist=str(reference),lvs_report=str(report))

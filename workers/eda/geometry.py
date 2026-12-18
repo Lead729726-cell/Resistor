@@ -33,12 +33,18 @@ def canonical_ring(points):
     return min(minimum_rotation(values),minimum_rotation(list(reversed(values))))
 
 def assign_ids(layout):
+    changed=False
     for c in layout.each_cell():
         for li in layout.layer_indices():
             for s in c.shapes(li).each():
-                if not s.property(1): s.set_property(1,uuid.uuid4().hex)
+                if not s.property(1):
+                    s.set_property(1,uuid.uuid4().hex)
+                    changed=True
         for inst in c.each_inst():
-            if not inst.property(1): inst.set_property(1,uuid.uuid4().hex)
+            if not inst.property(1):
+                inst.set_property(1,uuid.uuid4().hex)
+                changed=True
+    return changed
 
 def pin_purposes(layout,cell):
     """Write public GDS pin purpose polygons underneath labels, preserving port metadata on Magic import."""

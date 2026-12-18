@@ -9,7 +9,7 @@ from geometry import EDAError
 
 NET = re.compile(r'(?:0|[A-Za-z_][A-Za-z0-9_.$!:/-]*)$')
 MODEL_KIND={'sky130_fd_pr__nfet_01v8':'nmos','sky130_fd_pr__pfet_01v8_hvt':'pmos'}
-PASSIVE_MODELS={'sky130_fd_pr__res_high_po_0p35':'resistor','sky130_fd_pr__res_xhigh_po_1p41':'resistor','sky130_fd_pr__cap_mim_m3_1':'capacitor'}
+PASSIVE_MODELS={'sky130_fd_pr__res_high_po_0p35':'resistor','sky130_fd_pr__res_high_po_1p41':'resistor','sky130_fd_pr__res_xhigh_po_1p41':'resistor','sky130_fd_pr__cap_mim_m3_1':'capacitor'}
 
 def netgen_circuit(path,cell):
     """A filename/cell pair is a Tcl list inside one argv entry."""
@@ -58,7 +58,7 @@ def validate_device(d):
         if d.get('model'):
             if PASSIVE_MODELS.get(d['model'])!=kind:raise EDAError('UNSUPPORTED_MODEL','Passive model is outside the explicit public PCell adapter.')
             w=num(pars.get('w_um'));l=num(pars.get('l_um'))
-            fixed_width=1.41 if d['model']=='sky130_fd_pr__res_xhigh_po_1p41' else .35
+            fixed_width=.35 if d['model']=='sky130_fd_pr__res_high_po_0p35' else 1.41
             if kind=='resistor' and (w!=fixed_width or not .5<=l<=30 or not pins.get('B')):raise EDAError('PARAMETER_RANGE','Precision poly requires its model-specific fixed width, L=.5..30um and an explicit body pin.')
             if kind=='capacitor' and not (2<=w<=30 and 2<=l<=30):raise EDAError('PARAMETER_RANGE','MIM dimensions require W/L=2..30um.')
             if any(abs(v/.005-round(v/.005))>1e-6 for v in (w,l)):raise EDAError('OFF_GRID','PCell dimensions must use the public 5nm grid.')

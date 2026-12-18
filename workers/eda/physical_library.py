@@ -132,7 +132,7 @@ def _routing_vias(folder):
     if r.returncode or not (f/'via3_core.gds').exists():raise EDAError('ENGINE_FAILED','Public via3 helper failed.')
     v3=k.Layout();v3.read(str(f/'via3_core.gds'));return [v1,v2,v3]
 
-def _single_row(folder,ir,cell_name,ports,rail_width=400,*,primitive_cache=None,via_cache=None,slots=None,rail_pitch=1200):
+def _single_row(folder,ir,cell_name,ports,rail_width=400,*,primitive_cache=None,via_cache=None,slots=None,rail_pitch=1200,compact_analog=False):
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
     ir=copy.deepcopy(ir);devices=[d for d in ir['devices'] if d['kind']!='port']
     if len(devices)>512:raise EDAError('PHYSICAL_LIMIT','Physical routing is bounded to 512 actual primitives.')
@@ -145,7 +145,7 @@ def _single_row(folder,ir,cell_name,ports,rail_width=400,*,primitive_cache=None,
         native.validate_device(d);key=(d['model'],d['parameters']['w_um'],d['parameters']['l_um'])
         if key not in cache:cache[key]=_base(folder,d)
         base=cache[key];bb=base[1].bbox();cx=(slots[d['id']]*(bb.width()+5000) if slots is not None else cursor)-bb.left
-        placed.append((d,base,cx));cursor=cx+bb.right+5000
+        placed.append((d,base,cx));cursor=cx+bb.right+(4000 if compact_analog else 5000)
     ymax=max(base[1].bbox().top for _,base,_ in placed);ymin=min(base[1].bbox().bottom for _,base,_ in placed)
     nets=sorted({n for d in devices for n in d['pins'].values()});xs={n:[] for n in nets}
     if set(ports)-set(nets):raise EDAError('UNCONNECTED_PORT','Physical reference cannot route ports absent from the actual primitive graph.',sorted(set(ports)-set(nets)))
@@ -200,7 +200,11 @@ def _single_row(folder,ir,cell_name,ports,rail_width=400,*,primitive_cache=None,
         for li in src.layer_indices():
             info=src.get_info(li)
             if info.datatype==16:continue
+            # The flattened macro owns its boundary and pin labels. Repeated
+            # subdevice labels can move Magic's port drive point onto a contact.
+            if compact_analog and (info.layer,info.datatype)==(235,4):continue
             for s in cell.shapes(li).each():
+                if compact_analog and s.is_text():continue
                 p=s.text.transformed(tr) if s.is_text() else G.shape_poly(s).transformed(tr)
                 if s.is_text():p.string=pins.get(mapping.get(p.string,p.string),p.string)
                 shape((info.layer,info.datatype),p,p.string if s.is_text() else '',d['id'])
@@ -208,7 +212,13 @@ def _single_row(folder,ir,cell_name,ports,rail_width=400,*,primitive_cache=None,
             net=pins[pin];x=cx+px;y=py
             if d['model']==CAP:
                 route((71,20),[(x,y),(x,rails[net])],500,net);via(v3,3,x,rails[net],net);continue
-            if pin in ('G','B') or d['kind']=='resistor':
+            if compact_analog and d['kind']=='resistor' and pin in ('+','-'):
+                # SKY130 precision poly already has a full MCON array under
+                # M1 at R1/R2. Another cut at the LI label overlaps this array.
+                landing=k.Region(cell.shapes(src.layer(68,20)))
+                if not (k.Region(k.Box(px-100,py-100,px+100,py+100))-landing).is_empty():
+                    raise EDAError('PDK_MAPPING_FAILED','Expected M1 over precision-poly terminal.')
+            elif pin in ('G','B') or d['kind']=='resistor':
                 if pin=='G':
                     y+=170;box((67,20),x,(py+y)//2,170,y-py+170,net)
                 box((67,44),x,y,170,170,net);box((68,20),x,y,400,400,net)
@@ -225,10 +235,13 @@ def _single_row(folder,ir,cell_name,ports,rail_width=400,*,primitive_cache=None,
     for net,y in rails.items():
         route((70,20),[(spans[net][0],y),(spans[net][1],y)],rail_width,net)
         if net in ports:shape((70,5),k.Text(net,k.Trans(-1800,y)),net);box((70,16),-1800,y,400,400,net)
+        elif compact_analog:
+            x=(sum(spans[net])//10)*5
+            shape((70,5),k.Text(net,k.Trans(x,y)),net)
     G.assign_ids(layout)
     return layout
 
-def bounded_physical(folder,ir,cell_name,ports,chip_limits):
+def bounded_physical(folder,ir,cell_name,ports,chip_limits,*,compact_analog=False):
     """Fold reference rows with M3 row rails / M4 inter-row trunks.
 
     Trunks lie outside every PCell, including MIM M4 electrodes. Matched units
@@ -261,16 +274,28 @@ def bounded_physical(folder,ir,cell_name,ports,chip_limits):
         if row and used+size>available:rows.append(row);row=[];used=0
         row.extend(group);used+=size
     if row:rows.append(row)
+    via_cache=[]
+    if compact_analog:
+        from practical_layout import plan_rows
+        rows,nets=plan_rows(groups,cache,ports,width-2*edge)
+        trunk_width=1200*len(nets)+3000
+        available=width-2*edge-trunk_width-4000
     layout=k.Layout();layout.dbu=.001;top=layout.create_cell(cell_name);landings={n:[] for n in nets};reports=[];cursor=edge
     for index,row in enumerate(rows):
         rownets=sorted({n for d in row for n in d['pins'].values()})
-        subfolder=folder/f'row-{index:03d}';sub=_single_row(subfolder,{'devices':row},cell_name,rownets,600);cell=sub.cell(cell_name);bb=cell.bbox()
+        subfolder=folder/f'row-{index:03d}'
+        if compact_analog:
+            sub=_single_row(subfolder,{'devices':row},cell_name,sorted(set(rownets)&set(nets)),600,
+                            primitive_cache=cache,via_cache=via_cache,compact_analog=True)
+        else:
+            sub=_single_row(subfolder,{'devices':row},cell_name,rownets,600)
+        cell=sub.cell(cell_name);bb=cell.bbox()
         dx=edge+trunk_width+2000-bb.left;dy=cursor-bb.bottom;tr=k.Trans(dx,dy)
         if bb.width()>available+4000:raise EDAError('CHIP_ENVELOPE_EXCEEDED','Actual row geometry exceeds its allocation; no layout is committed.')
         for li in sub.layer_indices():
             info=sub.get_info(li)
             for s in cell.shapes(li).each():
-                if info.layer==70 and info.datatype==5 and s.is_text():
+                if info.layer==70 and info.datatype==5 and s.is_text() and s.text.string in landings:
                     p=s.text.transformed(tr);landings[p.string].append((p.x,p.y));continue
                 if info.layer==70 and info.datatype==16:continue
                 p=s.text.transformed(tr) if s.is_text() else G.shape_poly(s).transformed(tr)
@@ -281,7 +306,10 @@ def bounded_physical(folder,ir,cell_name,ports,chip_limits):
         for group in report['matching_groups']:
             for unit in group['units']:unit['gate_center_dbu']=[unit['gate_center_dbu'][0]+dx,unit['gate_center_dbu'][1]+dy]
             for role,point in group['centroids_dbu'].items():group['centroids_dbu'][role]=[point[0]+dx,point[1]+dy]
-        reports.append({'row':index,'translation_dbu':[dx,dy],**report});cursor+=bb.height()+6000
+        reports.append({'row':index,'translation_dbu':[dx,dy],**report})
+        if compact_analog:
+            reports[-1].update(devices=[d['id'] for d in row],bbox_dbu=[edge+trunk_width+2000,cursor,bb.right+dx,bb.top+dy])
+        cursor+=bb.height()+(3000 if compact_analog else 6000)
     # Row generator already created the public via3 helper. Copy its native
     # polygons for each M3/M4 connection; trunks never cross a PCell electrode.
     via=k.Layout();via.read(str(folder/'row-000/via3/via3_core.gds'));vc=via.cell('via3_core')
@@ -302,8 +330,11 @@ def bounded_physical(folder,ir,cell_name,ports,chip_limits):
                     if not s.is_text():shape((info.layer,info.datatype),G.shape_poly(s).transformed(tr),net)
         if net in ports:
             y=min(ys);shape((71,5),k.Text(net,k.Trans(x,y)),net);shape((71,16),k.Box(x-250,y-250,x+250,y+250),net)
+        elif compact_analog:
+            shape((71,5), k.Text(net,k.Trans(x,min(ys))),net)
     result=F.enforce(layout,cell_name,policy)
-    (folder/'routing-report.json').write_text(json.dumps({'algorithm':'bounded-rows-m3-m4-v1','primitive_count':len(devices),'row_count':len(rows),'inter_row_nets':len(nets),'floorplan':result,'rows':reports,'matching_groups':[g for r in reports for g in r['matching_groups']],'scope':'PCell reference with bounded envelope; native DRC/LVS/PEX remain independent gates.'},indent=2)+'\n')
+    algorithm='practical-analog-local-rails-v1' if compact_analog else 'bounded-rows-m3-m4-v1'
+    (folder/'routing-report.json').write_text(json.dumps({'algorithm':algorithm,'primitive_count':len(devices),'row_count':len(rows),'inter_row_nets':len(nets),'floorplan':result,'rows':reports,'matching_groups':[g for r in reports for g in r['matching_groups']],'scope':'PCell reference with bounded envelope; native DRC/LVS/PEX remain independent gates.'},indent=2)+'\n')
     G.assign_ids(layout);return layout
 
 def gate_cases(kind):

@@ -317,6 +317,13 @@ def recover_interrupted():
                 for point in e['points']:
                     if point['execution_status'] in {'queued','running'}:point.update(execution_status='failed',analysis_result='unknown',metrics={},constraints_pass=None,error_code='WORKER_RESTARTED')
                 summarize(e);put(e)
+def top_node_fields(fields):
+    """Extract pins from native.emit lines before any model and W/L values."""
+    if fields[0][0].upper()!='X':
+        return fields[1:3]
+    first_parameter=next((i for i,x in enumerate(fields) if '=' in x),len(fields))
+    return fields[1:first_parameter-1]
+
 def execute(run,p,folder,manifest,params):
     import design_tools
     if not p.get('pvt_point') or p['pvt_point']['parent_project_id']==p['id']:raise EDAError('INVALID_PVT_POINT','Generic native execution requires an actual private point snapshot.')
@@ -329,8 +336,7 @@ def execute(run,p,folder,manifest,params):
         if fields and fields[0].lower()=='.subckt':active=fields[1]==p['cell'];continue
         if fields and fields[0].lower()=='.ends':active=False;continue
         if not active or not fields:continue
-        prefix=fields[0][0].upper();count=4 if prefix=='X' and any(d.get('model') in {'sky130_fd_pr__nfet_01v8','sky130_fd_pr__pfet_01v8_hvt'} and 'X'+d['name']==fields[0] for d in p['schematic']['devices']) else len(fields)-2 if prefix=='X' else 2
-        nets.update(fields[1:1+count])
+        nets.update(top_node_fields(fields))
         if fields[0]==selected_name:
             source_name='v.xu.'+selected_name.lower()
             if analysis=='ac':lines[index]=line+' AC 1'
@@ -341,7 +347,8 @@ def execute(run,p,folder,manifest,params):
     if not outputs or len(outputs)>64:raise EDAError('PVT_VECTOR_LIMIT','Generic PVT requires1..64 actual top-level circuit nodes.')
     for node in outputs:
         if not native.NET.fullmatch(node):raise EDAError('UNSUPPORTED_NAME','Actual node syntax is outside the safe expression subset.')
-    models=design_tools.supported_model_deck(folder,params['corner']);deck=['Register actual generic PVT circuit',f'.include "{models}"','.option scale=1e-6',f'.include "{probe}"',f'.temp {params["temperature_C"]:.12g}','XU '+' '.join(p['ports'])+' '+p['cell'],'.control','set num_threads=1','set noaskquit','set wr_singlescale','set wr_vecnames']
+    high_poly=any('sky130_fd_pr__res_high_po_1p41' in row.split() for row in lines if row.startswith('X'))
+    models=design_tools.supported_model_deck(folder,params['corner'],high_poly=high_poly);deck=['Register actual generic PVT circuit',f'.include "{models}"','.option scale=1e-6',f'.include "{probe}"',f'.temp {params["temperature_C"]:.12g}','XU '+' '.join(p['ports'])+' '+p['cell'],'.control','set num_threads=1','set noaskquit','set wr_singlescale','set wr_vecnames']
     if analysis=='op':deck+=['op'];xunit='point';xlabel='OP'
     elif analysis=='dc':deck+=[f'dc {source_name} {params["start_V"]:.12g} {params["end_V"]:.12g} {params["step_V"]:.12g}'];xunit='V';xlabel=selected_name
     elif analysis=='tran':deck+=[f'tran {params["step_s"]:.12g} {params["duration_s"]:.12g}'];xunit='s';xlabel='time'
@@ -367,7 +374,7 @@ def execute(run,p,folder,manifest,params):
     elif analysis=='ac':measurements['current_flow_status']='unsupported_complex_ac'
     run.update(tool='ngspice',analysis_result='pass',measurements=measurements,message=f'Actual generic PVT ngspice {analysis}: {len(rows)} samples.')
     run['artifacts'].update(reference_netlist=str(netlist),testbench=str(path),waveform_data=str(data),waveform_raw=str(folder/'waveform.raw'))
-    manifest['pvt_point']=p['pvt_point'];manifest['model_files']=design_tools.model_resources(params['corner']);manifest['settings']['ngspice_num_threads']=1
+    manifest['pvt_point']=p['pvt_point'];manifest['model_files']=design_tools.model_resources(params['corner'],high_poly=high_poly);manifest['settings']['ngspice_num_threads']=1
     manifest['generic_scope']='Actual native IR netlist; explicit DC supply, selected source sweep/AC1V, constant bias transient. No inferred geometry linkage.'
 
 def sources(params):

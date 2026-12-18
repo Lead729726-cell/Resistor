@@ -15,6 +15,7 @@ import uuid
 import klayout.db as k
 import native, profile, pdk_registry, configured_analysis, physical_library, digital_units, floorplan
 import geometry as G
+import practical_analog, practical_passives
 from geometry import EDAError
 
 S = None
@@ -99,8 +100,17 @@ def parse_extracted(text, top):
                     if model=='sky130_fd_pr__res_high_po_0p35':raise EDAError('UNSUPPORTED_PASSIVE_CALIBRATION','Raw high-poly model is retained; editable nominal value calibration is not implemented for this variant.')
                     if set(pars)-{'w','l','m'} or number(pars.get('m','1'))!=1:raise EDAError('UNSUPPORTED_PARAMETER','Unsupported passive multiplicity/parameters.')
                     length=number(pars['l'],True)
-                    width=number(pars.get('w','1.41' if model==physical_library.RES else '.35'),True)
-                    value=(2*width*length+.38*(width+length))*1e-15 if kind=='capacitor' else (physical_library.RES_CONTACT+physical_library.RES_SLOPE*length if model==physical_library.RES else 1000/width*length)
+                    if kind=='capacitor':
+                        width=number(pars['w'],True)
+                        value=(2*width*length+.38*(width+length))*1e-15
+                    else:
+                        width=number(pars.get('w','1.41'),True)
+                        if model==physical_library.RES:
+                            value=physical_library.RES_CONTACT+physical_library.RES_SLOPE*length
+                        elif model==practical_passives._HIGH:
+                            value=practical_passives._high_nominal(length)
+                        else:
+                            raise EDAError('UNSUPPORTED_PASSIVE_CALIBRATION','No nominal geometry calibration for this resistor.')
                     d['pins']=dict(zip(('+','-','B') if kind=='resistor' else ('+','-'),nodes));d['parameters']={'w_um':width,'l_um':length,'value':value}
             elif head in ('R','C') and len(fields)==4:
                 d.update(kind='resistor' if head=='R' else 'capacitor',pins={'+':fields[1],'-':fields[2]},parameters={'value':number(fields[3])})
@@ -129,9 +139,27 @@ def resolved(ir):
     if not valid['valid']:raise EDAError('SCHEMATIC_INVALID','Schematic cannot be converted.',valid)
     return ir
 
+def practical_fixtures(p):
+    """An empty list denotes a practical macro without fixture passives."""
+    meta=p.get('design_template') or {}
+    kind=meta.get('id')
+    if kind not in practical_analog.CATALOG:
+        return None
+    values=practical_analog.parameters(kind,meta.get('parameters',{}))
+    fixtures=practical_passives._fixtures(kind,values)
+    if meta.get('physical_adapter') and meta.get('external_fixtures')!=fixtures:
+        raise EDAError('INVALID_TEMPLATE','External fixtures do not match the physical template parameters.')
+    return fixtures
+
+
 def forward_input(p, settings):
     keys(settings,('chip_limits','pin_side','order','body_net'))
-    policy=floorplan.policy(settings.get('chip_limits'));side=settings.get('pin_side','left');order=settings.get('order','source');body=settings.get('body_net','VGND')
+    fixtures=practical_fixtures(p)
+    limits=settings.get('chip_limits')
+    if fixtures is not None and limits is None:
+        limits=floorplan.specification(p['chip_limits']) if p.get('chip_limits') else practical_analog.CHIP_LIMITS
+    policy=floorplan.policy(limits)
+    side=settings.get('pin_side','left');order=settings.get('order','source');body=settings.get('body_net','VGND')
     if side not in ('left','right','top','bottom') or order not in ('source','schematic','kind'):raise EDAError('INVALID_LAYOUT_SPEC','Select a supported pin side and placement order.')
     if not isinstance(body,str) or not native.NET.fullmatch(body):raise EDAError('INVALID_BODY_NET','Passive body must use an explicit actual circuit net.')
     if p.get('pdk_id')!='sky130A':raise EDAError('UNSUPPORTED_PDK','The forward PCell adapter supports the installed SKY130A profile.')
@@ -150,7 +178,23 @@ def forward_input(p, settings):
     for d in flat['devices']:
         if d['kind'] in ('resistor','capacitor'):d['pins']={'+':d['pins'].get('+',d['pins'].get('1')),'-':d['pins'].get('-',d['pins'].get('2')),**({'B':d['pins']['B']} if 'B' in d['pins'] else {})}
     positions={d['id']:(d.get('y',0),d.get('x',0)) for d in flat['devices']}
-    result,replacements=physical_library.materialize(flat,body_net=body)
+    if fixtures is None:
+        result,replacements=physical_library.materialize(flat,body_net=body)
+    else:
+        meta=p['design_template']
+        if body!='VGND':
+            raise EDAError('INVALID_BODY_NET','The practical SKY130 PCells require VGND substrate ties.')
+        if excluded or flat['ports']!=practical_analog.CATALOG[meta['id']]['ports']:
+            raise EDAError('INVALID_TEMPLATE','Practical conversion requires the original ports and external testbench sources.')
+        if meta.get('physical_adapter'):
+            # Existing PCells already encode actual dimensions, including all
+            # feedback segments. Route their edited net graph as supplied.
+            if any(not d.get('model') for d in flat['devices']):
+                raise EDAError('UNSUPPORTED_PHYSICAL','Re-routing a physical sensor macro requires dimensioned PCells.')
+            result=flat
+            replacements=copy.deepcopy(meta.get('passive_replacements',[]))
+        else:
+            result,replacements,_=practical_passives.materialize(meta['id'],flat,meta.get('parameters',{}))
     # Sort indivisible matched groups, never their internal ABBA order.
     groups=[];seen={}
     for d in result['devices']:
@@ -210,7 +254,12 @@ def execute(run,p,folder,manifest,request):
         limits=spec['chip_limits'];rotation={'left':0,'bottom':1,'right':2,'top':3}[spec['pin_side']]
         generator_limits={**limits}
         if rotation%2:generator_limits.update(width_um=limits['height_um'],height_um=limits['width_um'])
-        preview=physical_library.physical(folder/'generator',ir,top,ir['ports'],generator_limits)
+        fixtures=practical_fixtures(p)
+        if fixtures is None:
+            preview=physical_library.physical(folder/'generator',ir,top,ir['ports'],generator_limits)
+        else:
+            preview=physical_library.bounded_physical(folder/'generator',ir,top,ir['ports'],generator_limits,compact_analog=True)
+            report.update(external_fixtures=fixtures,limits=[*LIMITS,*practical_analog.PHYSICAL_LIMITS])
         preview.transform(k.Trans(rotation,False,0,0));bb=preview.cell(top).bbox();edge=round(limits['edge_um']/preview.dbu)
         preview.transform(k.Trans(edge-bb.left,edge-bb.bottom));envelope=floorplan.enforce(preview,top,floorplan.policy(limits))
         report.update(schematic=ir,ports=ir['ports'],cell=top,ready=True,device_count=len(ir['devices']),passive_replacements=replacements,external_sources=excluded,envelope=envelope,placement_order=[d['name'] for d in ir['devices']],source='actual-SKY130-PCells-and-bounded-routing',hierarchy='flattened physical graph; original source remains in project history',issues=[],losses=[])
@@ -246,6 +295,19 @@ def mixed_after_forward(metadata,report):
             'value_scope':'Requested ideal R/C values remain source intent. PCell nominal sizes and native model behavior are recorded separately.'})
     return result
 
+def template_after_forward(p, report):
+    meta=copy.deepcopy(p['design_template'])
+    meta.update(layout_status='generated-public-core',physical_adapter='sky130-pcell-library-v1',
+                passive_replacements=copy.deepcopy(report['passive_replacements']),physical_verification='not-run')
+    fixtures=practical_fixtures(p)
+    if fixtures is not None:
+        if report.get('external_fixtures')!=fixtures:
+            raise EDAError('STALE_PREVIEW','Regenerate the layout preview with its explicit external fixture models.')
+        meta.update(reference_scope=practical_analog.PHYSICAL_SCOPE,external_fixtures=fixtures,
+                    rc_corner='typical',manufacturing_signoff=False,unverified=list(practical_analog.PHYSICAL_LIMITS))
+    return meta
+
+
 def apply(params):
     keys(params,('project_id','expected_revision','command_id','run_id','preview_hash','approved'))
     if params.get('approved') is not True or not params.get('command_id') or 'expected_revision' not in params:raise EDAError('APPROVAL_REQUIRED','Review the exact preview before applying this undoable revision.')
@@ -265,7 +327,10 @@ def apply(params):
                 # ports. An old template stimulus must not override them.
                 for key in ('design_template','digital_unit','semiconductor_starter'):p.pop(key,None)
                 p['example']='converted'
-            elif p.get('design_template'):p['design_template'].update(layout_status='generated-public-core',physical_adapter='sky130-pcell-library-v1',passive_replacements=report['passive_replacements'],physical_verification='not-run')
+            elif p.get('design_template'):
+                p['design_template']=template_after_forward(p,report)
+                if 'external_fixtures' in report:
+                    p['conversion']['external_fixtures']=copy.deepcopy(report['external_fixtures'])
             elif not p.get('digital_unit'):p['example']='converted'
         else:
             for key in ('design_template','digital_unit','semiconductor_starter','testbench'):p.pop(key,None)

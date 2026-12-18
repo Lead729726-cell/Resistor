@@ -56,7 +56,7 @@ def require_keys(params, allowed):
     if not isinstance(params,dict) or set(params)-set(allowed):
         raise EDAError('UNSUPPORTED_PARAMETER','Unsupported design-tool fields.')
 
-def model_resources(corner):
+def model_resources(corner, *, high_poly=False):
     if corner not in ('tt','ss','ff','sf','fs'):raise EDAError('INVALID_CORNER','Supported public corners: tt/ss/ff/sf/fs.')
     root=profile.ROOT/'libs.tech/ngspice'
     files=[root/'all.spice',root/'parameters/lod.spice']
@@ -67,11 +67,12 @@ def model_resources(corner):
     # worst-case corners. RC sweeps need their own explicit future control.
     rc='res_typical__cap_typical'
     files += [root/'r+c'/f'{rc}.spice',root/'r+c'/f'{rc}__lin.spice',root/'r+c.mrp1monte.spice',base/'sky130_fd_pr__res_high_po_0p35.model.spice',base/'sky130_fd_pr__res_xhigh_po__base.model.spice',base/'sky130_fd_pr__res_xhigh_po_1p41.model.spice',base/'sky130_fd_pr__cap_mim_m3_1.model.spice']
+    if high_poly:files.append(base/'sky130_fd_pr__res_high_po_1p41.model.spice')
     if not all(p.is_file() for p in files):raise EDAError('PDK_MISSING','Required actual supported SKY130 model resources are missing.')
     return [{'path':p.as_posix(),'sha256':profile.sha(p)} for p in files]
 
-def supported_model_deck(folder,corner):
-    resources=model_resources(corner);folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
+def supported_model_deck(folder,corner, *, high_poly=False):
+    resources=model_resources(corner,high_poly=high_poly);folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
     all_file=Path(resources[0]['path']);text=all_file.read_text()
     marker='* include all individual diode models'
     if marker not in text:raise EDAError('PDK_RULE_UNSUPPORTED','Installed model preamble is outside the verified adapter grammar.')
@@ -384,6 +385,7 @@ def create_template(params):
             envelope=floorplan.policy(params['chip_limits']) if 'chip_limits' in params else None
             if not isinstance(physical,bool):raise EDAError('INVALID_PARAMETER','physical_core must be boolean.')
             new_physical=template in chip_references.CATALOG or template in physical_library.CATALOG or template in analog_soc.CATALOG
+            new_physical=new_physical or template in practical_analog.CATALOG
             new_physical=new_physical or (template in sar_adc.CATALOG and sar_adc.CATALOG[template]['physical_supported'])
             new_physical=new_physical or (template in sar12.CATALOG and sar12.CATALOG[template]['physical_supported'])
             new_physical=new_physical or (template in adc16.CATALOG and adc16.CATALOG[template]['physical_supported'])
@@ -398,7 +400,12 @@ def create_template(params):
             if physical and new_physical:
                 if template=='chip_sc_dcdc':
                     ports+=['FLYTOP','FLYBOTTOM'];schematic['ports']=ports
-                if template=='sar16_analog':
+                if template in practical_analog.CATALOG:
+                    import practical_passives
+                    envelope=envelope or floorplan.policy(practical_analog.CHIP_LIMITS)
+                    schematic,replacements,fixtures=practical_passives.materialize(template,schematic,values)
+                    layout=physical_library.bounded_physical(S.STATE/'projects'/pid/'generator',schematic,cell,ports,envelope,compact_analog=True)
+                elif template=='sar16_analog':
                     import adc16_physical
                     schematic,replacements=physical_library.materialize(schematic,max_primitives=768)
                     layout=adc16_physical.physical(S.STATE/'projects'/pid/'generator',digital_units.flattened(schematic),cell,ports,envelope)
@@ -456,6 +463,9 @@ def create_template(params):
                 meta.update(reference_scope=practical_analog.CATALOG[template]['scope'],
                     subsystem='practical-analog-interface',portfolio_reference=True,
                     unverified=practical_analog.LIMITS,manufacturing_signoff=False)
+                if physical:
+                    meta.update(reference_scope=practical_analog.PHYSICAL_SCOPE,external_fixtures=fixtures,
+                                unverified=practical_analog.PHYSICAL_LIMITS)
             if starter:
                 p.update(testbench=copy.deepcopy(starter['testbench']),semiconductor_starter=copy.deepcopy(starter['metadata']))
             return S.commit(p,layout)
@@ -501,7 +511,7 @@ def pvt_sources(p):
     if p.get('design_template',{}).get('id') in oscillator_projects.CATALOG:return {'bindings':[{'kind':'testbench','source_names':['VDD']}],'analyses':['tran'],'source':'owned-oscillator-stimuli','limits':['Ideal external R/C do not acquire MOS process variation. Explicit startup seeds; deterministic period variation is not stochastic jitter. Sensor sensitivity and noise require separate calibration.']}
     if p.get('design_template',{}).get('id') in sar_adc.CATALOG:return {'bindings':[{'kind':'testbench','source_names':['VDD']}],'analyses':['tran'],'source':'owned-sar-stimuli','limits':['External VREF and BIAS remain fixed; VCM follows supply/2. Mixed RTL replay does not establish digital transistor timing.']}
     meta=validate_template_project(p);kind=meta['id']
-    if kind in practical_analog.CATALOG:return {'bindings':[{'kind':'testbench','source_names':['VDD']}],'analyses':CATALOG[kind]['analyses'],'source':'owned-practical-analog-stimuli','limits':practical_analog.LIMITS}
+    if kind in practical_analog.CATALOG:return {'bindings':[{'kind':'testbench','source_names':['VDD']}],'analyses':CATALOG[kind]['analyses'],'source':'owned-practical-analog-stimuli','limits':practical_analog.PHYSICAL_LIMITS if meta.get('physical_adapter') else practical_analog.LIMITS}
     if kind in analog_soc.CATALOG:return {'bindings':[{'kind':'testbench','source_names':['VDD']}],'analyses':CATALOG[kind]['analyses'],'source':'owned-analog-soc-stimuli','limits':['External BIAS is fixed at 0.9V; SoC AFE/bias macro generates its own bias. VCM and signal common mode follow VDD/2. Cascode DC sweeps VOUT, not VDD. RC corner remains typical.']}
     if kind in chip_references.CATALOG:return {'bindings':[{'kind':'testbench','source_names':['VDD']}],'analyses':CATALOG[kind]['analyses'],'source':'owned-chip-reference-stimuli','limits':['VREF and BIAS remain external fixed sources. Lock/stability must be checked at each PVT point.']}
     if kind in physical_library.CATALOG:return {'bindings':[{'kind':'testbench','source_names':['VDD']}],'analyses':['tran'],'source':'owned-exhaustive-gate-stimuli','limits':['One configured load and input slew; not full characterization.']}
@@ -524,7 +534,9 @@ def spice_tb(p,folder,params,netlist):
         fields=line.split()
         if len(fields)>=2 and fields[0].lower()=='.subckt' and fields[1].lower()==p['cell'].lower():sub=fields[2:];break
     if sub is None or len(sub)!=len(p['ports']) or len(set(sub))!=len(sub) or set(sub)!=set(p['ports']):raise EDAError('PORT_MISMATCH','Actual emitted/extracted subcircuit ports differ from explicit template declarations.')
-    if meta['id'] in practical_analog.CATALOG:return practical_analog.spice_tb(p,folder,settings,netlist,supported_model_deck(folder,settings['corner']),sub)
+    if meta['id'] in practical_analog.CATALOG:
+        deck=supported_model_deck(folder,settings['corner'],high_poly=practical_analog.requires_high_poly(p))
+        return practical_analog.spice_tb(p,folder,settings,netlist,deck,sub)
     if meta['id'] in power_ivr.CATALOG:return power_ivr.spice_tb(p,folder,settings,netlist,supported_model_deck(folder,settings['corner']),sub)
     if meta['id'] in duet_afe.CATALOG:return duet_afe.spice_tb(p,folder,settings,netlist,supported_model_deck(folder,settings['corner']),sub)
     if meta['id'] in oscillator_projects.CATALOG:return oscillator_projects.spice_tb(p,folder,settings,netlist,supported_model_deck(folder,settings['corner']),sub)
