@@ -16,3 +16,31 @@
 .puzzle-lab .puzzle-depth-page .puzzle-notice{font-size:12px;margin:0 0 16px}
 .puzzle-lab .puzzle-depth-page .inline-error{color:var(--red);overflow-wrap:anywhere}
 @media(max-width:600px){.puzzle-lab .puzzle-detail-navigation{grid-template-columns:minmax(0,1fr)}.puzzle-lab .puzzle-depth-page .puzzle-chat{max-height:300px}}
+
+.puzzle-lab .puzzle-heading {align-items: center}
+.puzzle-selection-goal {margin: 8px 0; color: var(--muted); font-size: 14px; line-height: 1.65}
+.puzzle-change-mission {margin: 4px 0 12px}
+.puzzle-placement-details {margin: 8px 0}
+
+.puzzle-lab {max-width: 1040px}
+.puzzle-lab .puzzle-mission {
+  margin: 0 0 8px;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: transparent;
+}
+.puzzle-mission h2 {margin: 4px 0; font-size: clamp(21px,3vw,28px)}
+.puzzle-mission-options .puzzle-free {display:inline-block; margin-block:8px}
+@media (min-width:900px) {
+  .puzzle-placement-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(240px, 1fr);
+    gap: 8px 16px;
+    align-items: start;
+  }
+  .puzzle-placement-work .puzzle-board {grid-column: 1;grid-row: 1 / 3}
+  .puzzle-placement-work > p {grid-column: 2;margin: 0}
+  .puzzle-placement-work .puzzle-tray {grid-column: 2;grid-template-columns: repeat(2,minmax(0,1fr))}
+}

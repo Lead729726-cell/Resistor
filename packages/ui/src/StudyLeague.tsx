@@ -4,6 +4,7 @@ import {readPreference,writePreference,removePreference} from './ui-preferences'
 import './study-league.css';
 import {difficultyLevels,type DifficultyLevel} from '../../education/src/difficulty';
 import EduDepthDialog from './EduDepthDialog';
+import {requireOnlineAccessFor} from '../../contracts/src/online-access';
 
 type Question={level:DifficultyLevel;difficulty:{label:string;reason:string};id:string;title:string;prompt:string;conditions:string[];unit:string;expected?:number;formula?:string;solution?:string};
 type Standing={rank:number;nickname:string;member_id:string;score:number;elapsed_ms:number;days:number;self:boolean;emoji:string};
@@ -24,6 +25,7 @@ export default function StudyLeague({initialEndpoint,identityNamespace,temporary
  const [boardLevel,setBoardLevel]=useState<DifficultyLevel>(1),[difficultyMode,setDifficultyMode]=useState<'auto'|'manual'>('auto'),[manualLevel,setManualLevel]=useState<DifficultyLevel>(1);
  const [questionPage,setQuestionPage]=useState(0),[toolPage,setToolPage]=useState<'closed'|'tools'|'difficulty'|'help'|'rankings'|'connection'>('closed');
  const questionHeading=useRef<HTMLHeadingElement>(null),questionOrigin=useRef(false);
+ const refreshSequence=useRef(0);
  const currentLevel=useRef(boardLevel);currentLevel.current=boardLevel;
  const preferenceDirty=!!me?.difficulty&&(difficultyMode!==me.difficulty.mode||difficultyMode==='manual'&&manualLevel!==me.difficulty.manual_level);
  useEffect(()=>{if(me?.difficulty){setDifficultyMode(me.difficulty.mode);setManualLevel(me.difficulty.manual_level);}},[me?.device_id,me?.difficulty?.revision]);
@@ -35,18 +37,27 @@ export default function StudyLeague({initialEndpoint,identityNamespace,temporary
  // Only a different server attempt resets the page. Polling, help and navigation never restart it.
  useEffect(()=>{setQuestionPage(0);},[attempt?.id]);
  useEffect(()=>{if(!active||!questionOrigin.current||toolPage!=='closed')return;const frame=requestAnimationFrame(()=>{questionHeading.current?.focus({preventScroll:true});questionOrigin.current=false;});return()=>cancelAnimationFrame(frame);},[questionPage,toolPage,active]);
- async function refresh(){if(!client)return;const registered=await client.hasIdentity();let snapshot:{info:Info;me:Me|null;board:Board;feed:Feed};
-  try{snapshot=await client.call('league.snapshot',{period:currentPeriod.current,level:currentLevel.current},registered);}catch(e){if((e as {code?:string}).code!=='AUTH_REQUIRED')throw e;snapshot=await client.call('league.snapshot',{period:currentPeriod.current,level:currentLevel.current});}
-  if(!mounted.current||currentClient.current!==client)return;setInfo(snapshot.info);setMe(snapshot.me);if(snapshot.board.period===currentPeriod.current&&snapshot.board.level===currentLevel.current)setBoard(snapshot.board);setFeed(snapshot.feed);setTick(client.clock());
+ async function refresh(){if(!client)return;const sequence=++refreshSequence.current;const registered=await client.hasIdentity();if(sequence!==refreshSequence.current)return;let snapshot:{info:Info;me:Me|null;board:Board;feed:Feed};
+  try{snapshot=await client.call('league.snapshot',{period:currentPeriod.current,level:currentLevel.current},registered,{prompt:false});}catch(e){if((e as {code?:string}).code!=='AUTH_REQUIRED')throw e;snapshot=await client.call('league.snapshot',{period:currentPeriod.current,level:currentLevel.current});}
+  if(sequence!==refreshSequence.current||!mounted.current||currentClient.current!==client)return;setInfo(snapshot.info);setMe(snapshot.me);if(snapshot.board.period===currentPeriod.current&&snapshot.board.level===currentLevel.current)setBoard(snapshot.board);setFeed(snapshot.feed);setTick(client.clock());
  }
- useEffect(()=>{mounted.current=true;setInfo(null);setMe(null);setBoard(null);setThread(null);void refresh().then(()=>setError('')).catch(e=>setError(e.message));const timer=setInterval(()=>{if(!document.hidden&&!working.current)void refresh().catch(e=>setError(e.message));},15000);return()=>{mounted.current=false;clearInterval(timer);};},[client]);
- useEffect(()=>{if(!client)return;void client.call<Board>('league.board',{period,level:boardLevel},!!me).then(b=>{if(currentClient.current===client&&currentPeriod.current===period&&currentLevel.current===b.level)setBoard(b);}).catch(e=>setError(e.message));},[period,boardLevel]);
- useEffect(()=>{const timer=setInterval(()=>setTick(client?.clock()||Date.now()),1000);return()=>clearInterval(timer);},[client]);
+ useEffect(()=>{setInfo(null);setMe(null);setBoard(null);setThread(null);},[client]);
+ useEffect(()=>{
+  mounted.current=active;
+  if(!active)return;
+  let cancelled=false;
+  const poll=()=>{if(document.hidden||working.current)return;void refresh().then(()=>{if(!cancelled)setError('');}).catch(e=>{if(!cancelled)setError(e.message);});};
+  poll();
+  const timer=setInterval(poll,15000);
+  return()=>{cancelled=true;mounted.current=false;refreshSequence.current++;clearInterval(timer);};
+ },[client,active]);
+ useEffect(()=>{if(!active||!client)return;void client.call<Board>('league.board',{period,level:boardLevel},!!me,{prompt:false}).then(b=>{if(currentClient.current===client&&currentPeriod.current===period&&currentLevel.current===b.level)setBoard(b);}).catch(e=>setError(e.message));},[period,boardLevel]);
+ useEffect(()=>{if(!active)return;setTick(client?.clock()||Date.now());const timer=setInterval(()=>setTick(client?.clock()||Date.now()),1000);return()=>clearInterval(timer);},[client,active]);
  // Expiry changes editability, not the learner's draft. Only a new attempt or
  // server-confirmed answers replace it; reopening an expired attempt can still read its local draft.
  useEffect(()=>{let active=true;setAnswers(attempt?.answers||{});if(attempt?.id&&!attempt.answers&&['started','expired'].includes(attempt.status)&&client)void client.loadDraft(attempt.id).then(v=>{if(active)setAnswers(v);}).catch(()=>setError('암호화된 임시 답안을 읽지 못했습니다. 등록 키를 자동 교체하지 않았습니다.'));return()=>{active=false;};},[attempt?.id,attempt?.answers,client]);
  useEffect(()=>{if(!client||!attempt||attempt.status!=='started'||!Object.keys(answers).length)return;const timer=setTimeout(()=>void client.saveDraft(attempt.id,answers).catch(()=>setError('임시 답안 저장 실패. 이 화면의 답안은 유지됩니다.')),350);return()=>clearTimeout(timer);},[answers,attempt?.id,client]);
- async function action(fn:()=>Promise<void>){if(working.current)return;working.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:String(e));}finally{working.current=false;setBusy(false);}}
+ async function action(fn:()=>Promise<void>){if(working.current)return;working.current=true;setBusy(true);setError('');try{await requireOnlineAccessFor('edu');if(!mounted.current)return;await fn();}catch(e){setError(e instanceof Error?e.message:String(e));}finally{working.current=false;setBusy(false);}}
  async function enroll(){if(!client)return;await client.call('league.info');await client.call('league.enroll',{},true);await refresh();setNotice('서버가 고정 닉네임을 배정했습니다. 이 등록 키에서는 이름을 바꿀 수 없습니다.');}
  async function submit(){if(!client||!attempt)return;await client.call('league.submit',{attempt_id:attempt.id,answers},true);await client.clearDraft(attempt.id);await refresh();setNotice('서버에서 채점·제출을 확정했습니다. 정답 해설은 오늘 리그가 끝난 뒤 열립니다.');}
  async function openThread(id:number,before?:number){if(!client)return;const t=await client.call<Thread>('community.thread',{post_id:id,...(before?{before}:{})},!!me);setThread(old=>before&&old?.root.id===id?{...t,replies:[...t.replies,...old.replies]}:t);}
@@ -59,7 +70,7 @@ export default function StudyLeague({initialEndpoint,identityNamespace,temporary
  const rankings=<section className="league-standings" aria-label="공부 리그 순위"><header><h4>L{board?.level||boardLevel} {board?.level_label||difficultyLevels[boardLevel-1].label} · 함께 공부하는 사람들</h4><label>순위 난이도<select aria-label="리그 순위 난이도" value={boardLevel} onChange={e=>{setBoard(null);setBoardLevel(Number(e.target.value) as DifficultyLevel);}}>{difficultyLevels.map(d=><option key={d.level} value={d.level}>L{d.level} {d.label}</option>)}</select></label><div className="league-tabs"><button aria-pressed={period==='today'} onClick={()=>setPeriod('today')}>오늘</button><button aria-pressed={period==='week'} onClick={()=>setPeriod('week')}>최근 7일</button></div></header><p>{board?.participants||0}명 · 15초마다 갱신 · {board?.tie_break}</p><div className="league-table-wrap"><table><thead><tr><th>순위</th><th>고정 닉네임</th><th>점수</th><th>{period==='week'?'완료일':'시간'}</th><th>상태</th></tr></thead><tbody>{board?.entries.map(r=><tr key={r.member_id} className={r.self?'league-self':''}><td>{['🥇','🥈','🥉'][r.rank-1]||r.rank}</td><td>{r.nickname}{r.self?' · 나':''}</td><td>{r.score}</td><td>{period==='week'?r.days+'일':time(r.elapsed_ms)}</td><td>{r.emoji||'—'}</td></tr>)}</tbody></table>{!board?.entries.length&&<p className="league-empty">아직 제출한 참가자가 없습니다.</p>}</div>{board?.mine&&board.mine.rank>50&&<p>내 순위 {board.mine.rank}위 · {board.mine.score}점</p>}
      {me?.standing&&me.standing.rank<=3&&<div className="league-winner"><strong>오늘 L{me.difficulty?.selected_level||1} TOP 3 · 나의 이모지 하나</strong><p>오늘 순위가 4위 이하로 내려가면 상태가 표시되지 않습니다.</p><div className="league-emojis">{me.allowed_emojis.map(emoji=><button key={emoji} aria-label={`상태 이모지 ${emoji}`} disabled={busy} onClick={()=>void action(async()=>{await client!.call('league.emoji',{emoji},true);await refresh();setNotice('이모지 상태를 저장했습니다.');})}>{emoji}</button>)}</div></div>}
     </section>;
- return <div className="study-league" data-testid="study-league"><header className="league-heading"><div><span>RESISTOR EDU / DAILY STUDY LEAGUE</span><h3>오늘도 한 칸 더 이해하기</h3><p>매일 같은 난이도에 같은 5문제 · 10분 · 기기 등록당 하루 1회 · 한국시간 00시 교체</p></div><div className="league-heading-actions"><button className="button" disabled={busy} onClick={()=>void action(refresh)}>기록 새로고침</button><button className="button" aria-haspopup="dialog" onClick={()=>setToolPage('tools')}>리그 도구</button></div></header>
+ return <div className="study-league" data-testid="study-league"><header className="league-heading"><div><h2>오늘의 공부 리그</h2><p>매일 같은 난이도에 같은 5문제 · 10분 · 기기 등록당 하루 1회 · 한국시간 00시 교체</p></div><div className="league-heading-actions"><button className="button" disabled={busy} onClick={()=>void action(refresh)}>기록 새로고침</button><button className="button" aria-haspopup="dialog" onClick={()=>setToolPage('tools')}>리그 도구</button></div></header>
 
   {temporaryOrigin&&<p className="league-rules">공개 체험 서버 · 운영 PC·인터넷·터널이 실행 중일 때 이용할 수 있습니다.</p>}{toolPage==='closed'&&error&&<p className="inline-error" role="alert">{error}</p>}{toolPage==='closed'&&notice&&<p className="league-notice" role="status">{notice}</p>}
   {info&&<><div className="league-identity">{me?<><div><strong>{me.nickname}</strong><small>기기 키 등록 · 이름 변경 불가</small></div><span>{me.standing?`L${me.difficulty?.selected_level||1} 오늘 ${me.standing.rank}위 · ${me.standing.score}점`:'오늘 미제출'}</span></>:<><p>닉네임과 리그 점수·시간, 직접 작성한 커뮤니티 글은 공개됩니다. 기존 개인 실습 기록과 회로 파일은 전송하지 않습니다.</p><button className="button primary" disabled={busy} onClick={()=>void action(enroll)}>이 기기 등록·닉네임 받기</button></>}</div>

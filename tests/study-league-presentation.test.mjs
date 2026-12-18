@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {runInNewContext} from 'node:vm';
 import {build} from 'esbuild';
+import {createOnlineAcknowledgment,ONLINE_ACCESS_POLICY_VERSION} from '../platform/licensing/online-access-policy.mjs';
 
 const require=createRequire(import.meta.url);
 const built=await build({entryPoints:['packages/ui/src/StudyLeague.tsx'],bundle:true,write:false,format:'cjs',platform:'node',loader:{'.css':'empty'},external:['react','react/jsx-runtime'],plugins:[{name:'league-test-boundary',setup(build){build.onResolve({filter:/^\.\/(league-device|ui-preferences)$/},args=>({path:'fixture:'+args.path.slice(2),external:true}));}}]});
@@ -29,7 +30,8 @@ function fixture({registered=true,started=true,draft={}}={}){
  const hooks={...require('react'),useState(initial){const index=cursor++;if(!(index in slots))slots[index]=typeof initial==='function'?initial():initial;return [slots[index],value=>{const next=typeof value==='function'?value(slots[index]):value;if(!Object.is(next,slots[index]))dirty=true;slots[index]=next;}];},useRef(initial){return slots[cursor++]??={current:initial};},useMemo(make,deps){const index=cursor++,prior=slots[index];if(!prior||deps.some((value,i)=>!Object.is(value,prior.deps[i])))slots[index]={deps,value:make()};return slots[index].value;},useEffect(effect,deps){const index=cursor++,prior=slots[index];if(!prior||deps.some((value,i)=>!Object.is(value,prior.deps[i]))){prior?.cleanup?.();slots[index]={deps,cleanup:null};effects.push(()=>{slots[index].cleanup=effect();});}}};
  const module={exports:{}};
  const schedule=(callback,delay,repeat)=>{timers.set(++timerId,{callback,delay,repeat});return timerId;};
- runInNewContext(built.outputFiles[0].text,{module,exports:module.exports,document:{hidden:false},Date,requestAnimationFrame:()=>0,cancelAnimationFrame:()=>{},setInterval:(fn,ms)=>schedule(fn,ms,true),clearInterval:id=>timers.delete(id),setTimeout:(fn,ms)=>schedule(fn,ms,false),clearTimeout:id=>timers.delete(id),require:name=>name==='react'?hooks:name==='fixture:league-device'?{defaultLeagueEndpoint:()=> 'http://localhost:5198/api/league',leagueEndpoint:value=>value,leagueClient:()=>client}:name==='fixture:ui-preferences'?{readPreference:()=>null,writePreference:()=>true,removePreference:()=>true}:require(name)});
+ const acknowledgment=createOnlineAcknowledgment({edition:'edu',policy_version:ONLINE_ACCESS_POLICY_VERSION,age_14_or_over:true});
+ runInNewContext(built.outputFiles[0].text,{module,exports:module.exports,document:{hidden:false},Date,localStorage:{getItem:key=>key==='resistor.edu.online-access.v1'?JSON.stringify(acknowledgment):null},requestAnimationFrame:()=>0,cancelAnimationFrame:()=>{},setInterval:(fn,ms)=>schedule(fn,ms,true),clearInterval:id=>timers.delete(id),setTimeout:(fn,ms)=>schedule(fn,ms,false),clearTimeout:id=>timers.delete(id),require:name=>name==='react'?hooks:name==='fixture:league-device'?{defaultLeagueEndpoint:()=> 'http://localhost:5198/api/league',leagueEndpoint:value=>value,leagueClient:()=>client}:name==='fixture:ui-preferences'?{readPreference:()=>null,writePreference:()=>true,removePreference:()=>true}:require(name)});
  const render=()=>{let tree;for(let i=0;i<12;i++){dirty=false;cursor=0;tree=module.exports.default({active});while(effects.length)effects.shift()();if(!dirty)return tree;}throw Error('Component did not settle');};
  const settle=async()=>{let tree;for(let i=0;i<5;i++){tree=render();await new Promise(setImmediate);}return render();};
  const fire=async delay=>{for(const [id,timer] of [...timers])if(timer.delay===delay){if(!timer.repeat)timers.delete(id);timer.callback();}return settle();};
@@ -93,9 +95,9 @@ test('leaving the Edu route closes the native layer while keeping the attempt, q
  const f=fixture({draft:{q1:'0.9 V'}});let tree=await f.settle();const deadline=f.deadline();
  click(tree,'다음 문제 →');tree=f.render();inputs(tree)[0].props.onChange({target:{value:'2 V'}});tree=f.render();
  click(tree,'참가·답안 안내');tree=f.render();assert.equal(dialog(tree).props.open,true);const calls=f.calls.length;
- tree=f.setActive(false);assert.equal(dialog(tree).props.open,false);tree=await f.advance(30000);assert.equal(dialog(tree).props.open,false);
+ tree=f.setActive(false);assert.equal(dialog(tree).props.open,false);tree=await f.advance(30000);tree=await f.poll();assert.equal(dialog(tree).props.open,false);assert.equal(f.calls.length,calls);
  tree=f.setActive(true);assert.equal(dialog(tree).props.open,true);assert.match(dialog(tree).props.subtitle,/9:30/);dialog(tree).props.onClose();tree=f.render();
- assert.equal(inputs(tree)[0].props['aria-label'],'2번 리그 답안');assert.equal(inputs(tree)[0].props.value,'2 V');assert.equal(f.deadline(),deadline);assert.equal(f.calls.length,calls);
+ assert.equal(inputs(tree)[0].props['aria-label'],'2번 리그 답안');assert.equal(inputs(tree)[0].props.value,'2 V');assert.equal(f.deadline(),deadline);await f.settle();assert.deepEqual(f.calls.slice(calls).map(call=>call.method),['league.snapshot']);
 });
 
 test('an unapplied difficulty choice is preserved and explains the blocked start until explicitly applied',async()=>{

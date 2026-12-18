@@ -1,0 +1,146 @@
+.edu-lecture-dock {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--panel);
+  padding-inline: 20px;
+}
+.edu-lecture-dock > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  gap: 16px;
+  text-align: left;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.edu-lecture-dock strong {
+  flex: none;
+  font-weight: 550;
+  color: var(--accent);
+}
+.edu-lecture-dock kbd, .edu-lecture-detail kbd {
+  font: 12px/1.5 var(--mono, monospace);
+  color: var(--muted);
+}
+.edu-lecture-dock kbd { margin-inline-start: 6px; }
+
+.edu-lecture-step-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.edu-lecture-step-heading h3,
+.edu-lecture-outcome > span,
+.edu-lecture-picker > label, .edu-lecture-options legend {
+  margin: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+}
+.edu-lecture-step-heading button,
+.edu-lecture-detail button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 4px 0;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+.edu-lecture-step-heading button:hover,
+.edu-lecture-detail button:hover { text-decoration-color: currentColor; }
+.edu-lecture-instruction {
+  max-width: 35ch;
+  margin: 8px 0 20px;
+  color: var(--text);
+  font-size: clamp(20px, 2.6vw, 24px);
+  font-weight: 500;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.edu-lecture-outcome, .edu-lecture-observe {
+  margin: 0 0 20px;
+  padding: 4px 0 4px 16px;
+  border-inline-start: 2px solid var(--accent);
+}
+.edu-lecture-outcome p, .edu-lecture-observe, .edu-lecture-goal {
+  font-size: 15px;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.edu-lecture-outcome p { margin: 4px 0 0; }
+.edu-lecture-detail {
+  margin-top: 20px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+.edu-lecture-detail summary {
+  min-height: 44px;
+  padding-block: 12px 4px;
+  cursor: pointer;
+}
+.edu-lecture-detail p { margin: 8px 0; }
+.edu-lecture-review {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.edu-lecture-review input { flex: none; margin-top: 5px; accent-color: var(--accent); }
+.edu-lecture-review small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.edu-lecture-error { margin-block: 16px 0; color: var(--danger, var(--text)); font-size: 14px; }
+.edu-lecture-picker > label { display: grid; gap: 8px; }
+.edu-lecture-picker select {
+  width: 100%;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+}
+.edu-lecture-options { margin: 20px 0 0; padding: 0; min-width: 0; border: 0; }
+.edu-lecture-options legend { padding: 0; margin-bottom: 8px; }
+.edu-lecture-options label {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 8px;
+  min-height: 44px;
+  color: var(--text);
+  cursor: pointer;
+  border-bottom: 1px solid var(--line-soft);
+}
+.edu-lecture-options input { margin: 0; accent-color: var(--accent); }
+.edu-lecture-options label:has(input:checked) { background: var(--accent-soft); }
+.edu-lecture-options label > span { color: var(--muted); font: 12px/1.5 var(--mono, monospace); }
+.edu-lecture-options label > b { font-size: 15px; font-weight: 500; line-height: 1.5; }
+.edu-lecture-goal { margin: 16px 0 0; color: var(--muted); }
+.edu-depth-dialog .edu-lecture-next { background: transparent; color: var(--text); }
+
+@media (max-width: 600px) {
+  .edu-lecture-dock { padding-inline: 12px; }
+  .edu-lecture-dock > button { gap: 8px; font-size: 12px; }
+  .edu-lecture-dock kbd { display: none; }
+  .edu-lecture-instruction { font-size: 20px; }
+}
+@media (max-width: 390px) {
+  .edu-depth-footer:has(.edu-lecture-next),
+  .edu-depth-footer:has(.edu-lecture-next) .edu-depth-footer-actions { gap: 6px; }
+  .edu-depth-footer:has(.edu-lecture-next) .button { padding-inline: 8px; }
+}

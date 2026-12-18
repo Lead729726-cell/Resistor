@@ -20,6 +20,8 @@ export function assertEduDesktopEvidence(desktop,binding){
  for(const name of ['edition','product_id','version','target','source_revision','packaged_executable_sha256','runtime_manifest_sha256'])if(desktop?.[name]!==binding[name])throw Error('Desktop observation belongs to a different build: '+name);
  if(!['native-cua','automated-electron'].includes(desktop.verification_method)||!Number.isFinite(Date.parse(desktop.checked_at))||Date.parse(desktop.checked_at)>Date.now()+60000)throw Error('Desktop observation method or timestamp is missing.');
  const checks=['activation_checked','window_loaded','license_required_before_activation','engine_rpc_checked','lease_released'];
+ const [major,minor]=binding.version.split('.').map(Number);
+ if(major>0||minor>=34)checks.push('online_access_checked','management_ui_checked');
  if(desktop.edition_title!=='Resistor Edu'||checks.some(name=>desktop[name]!==true))throw Error('The packaged app and real serial activation have not passed QA.');
  if(desktop.verification_method==='native-cua'&&checks.some(check=>!desktop.observations?.some(item=>item.check===check&&typeof item.evidence==='string'&&item.evidence.trim().length>0)))throw Error('Each native CUA result requires an actual observation reference.');
  return true;

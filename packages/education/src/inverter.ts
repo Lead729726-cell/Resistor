@@ -17,6 +17,15 @@ export interface LearningMetrics {rise_s:number|null;fall_s:number|null;tphl_s:n
 export interface LearningTrial {slot:'before'|'after';project_id:string;revision:number;conditions:Testbench;geometry_sha256:string;geometry_hash_method?:string;circuit_sha256?:string|null;input_signature?:string|null;freshness?:Run['freshness'];run_id:string|null;execution_status:Run['execution_status']|'unavailable';analysis_result:Run['analysis_result'];tool:string;message?:string;metrics:LearningMetrics|null;context:LearningContext}
 export interface LearningRecord {schema_version:1;edition:'edu';id:string;version:number;course_id:string;purpose?:'practice'|'qa';project_id:string;source_project_id:string|null;created_at:string;updated_at:string;context:LearningContext;trials:LearningTrial[];student:{explanation:string;pre_answers:Record<string,string>;post_answers:Record<string,string>;started_at:string;submitted_at:string|null;saved_at?:string|null;written_for_revision?:number|null;reviewed_run_ids?:string[]};progress:{observed_views:string[]};evaluation:{status:'not_evaluated';education_effect_proven:false;auto_grade:null;explanation_accuracy:'teacher_review_pending'};learning_completion_is_engine_verification:false}
 export function loadFromFemtoFarads(value:number){if(!Number.isFinite(value)||value<1||value>1000)throw Error('부하는 1–1000 fF 범위의 유한한 값이어야 합니다.');return value*1e-15;}
+/** A one-ULP conversion difference (e.g. 5 fF in an older record) is not a new experiment. */
+export function distinctLessonLoads(before:number|undefined,after:number|undefined){
+ if(typeof before!=='number'||typeof after!=='number'||!Number.isFinite(before)||!Number.isFinite(after)||before<=0||after<=0)return false;
+ return Math.abs(before-after)>Math.max(before,after)*Number.EPSILON;
+}
+export function matchingTrialRunId(trial:Pick<LearningTrial,'run_id'|'project_id'|'revision'>|undefined,project:Pick<Project,'id'|'runs'>){
+ if(!trial?.run_id||trial.project_id!==project.id)return;
+ return project.runs?.find(run=>run.id===trial.run_id&&run.project_id===project.id&&run.revision===trial.revision&&run.kind==='simulation')?.id;
+}
 export function metricsFromRun(run:Run,conditions:Testbench):LearningMetrics|null{
  if(run.execution_status!=='completed'||run.native_execution===false||run.workflow==='imported-results')return null;
  const input=run.waveforms?.find(w=>w.name==='A'&&w.unit==='V'),output=run.waveforms?.find(w=>w.name==='Y'&&w.unit==='V');
@@ -42,7 +51,7 @@ export function compareTrials(record:LearningRecord,currentRevision:number){
  const otherKeys=['analysis','corner','temperature_C','supply_V','duration_s','step_s','vds_V','vbs_V'] as const;
  if(!before.input_signature||before.input_signature!==after.input_signature)return {available:false,reason:'실제 run의 모델·도구·룰·엔진 입력 지문이 다르거나 없으므로 비교를 보류합니다.',current_relevance:'unavailable',delta:null,before,after};
  if(before.project_id!==record.project_id||after.project_id!==record.project_id||before.run_id===after.run_id||before.geometry_sha256!==after.geometry_sha256||before.geometry_hash_method!=='klayout-semantic-v1'||after.geometry_hash_method!=='klayout-semantic-v1'||!before.context.engine.code_sha256||!before.context.process.version||before.context.engine.id!==after.context.engine.id||before.context.process.id!==after.context.process.id||before.context.engine.tool_versions.ngspice!==after.context.engine.tool_versions.ngspice||!before.circuit_sha256||before.circuit_sha256!==after.circuit_sha256||before.context.engine.code_sha256!==after.context.engine.code_sha256||before.context.process.version!==after.context.process.version||otherKeys.some(k=>before.conditions[k]!==after.conditions[k]))return {available:false,reason:'프로젝트·형상 또는 부하 외 조건이 다르거나 식별 정보가 부족해 한 변수 비교를 보류합니다.',current_relevance:'unavailable',delta:null,before,after};
- if(before.conditions.load_F===after.conditions.load_F)return {available:false,reason:'출력 부하가 아직 바뀌지 않았습니다.',current_relevance:'unavailable',delta:null,before,after};
+ if(!distinctLessonLoads(before.conditions.load_F,after.conditions.load_F))return {available:false,reason:'비교하려면 확인된 두 출력 부하가 달라야 합니다.',current_relevance:'unavailable',delta:null,before,after};
  const keys=['rise_s','fall_s','tphl_s','tplh_s'] as const,delta={} as Record<typeof keys[number],number|null>;
  for(const key of keys){const a=before.metrics![key],b=after.metrics![key];delta[key]=a===null||b===null?null:b-a;}
  return {available:true,reason:'같은 형상·모델·입력에서 ideal CLOAD만 변경한 실제 ngspice 결과입니다.',current_relevance:after.revision===currentRevision&&after.freshness==='current'?'current':'historical',delta,before,after};

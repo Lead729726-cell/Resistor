@@ -19,7 +19,8 @@ function download(name: string, data: string, type: string) {
   link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function WaveformWorkbench({ run, compare, revision, onSelectDevice }: { run?: Run; compare?: Run; revision: number; onSelectDevice?: (id: string) => void }) {
+export default function WaveformWorkbench({ run, compare, revision, onSelectDevice, onShowLog, guided=false }: { run?: Run; compare?: Run; revision: number; onSelectDevice?: (id: string) => void; onShowLog?: (runId:string)=>void; guided?: boolean }) {
+  const [activity,setActivity]=useState<'plot'|'measure'|'flow'|'timing'>('plot');
   const sources = useMemo(() => [run, compare].filter((r): r is Run => !!r).flatMap(r => measurementWaveforms(r).map((wave, i) => ({
     id: `${r.id}/${i}`, wave, run: r, axis: axisUnit(r, wave), label: `${wave.name}${compare ? ` · ${runStage(r)} · ${r.id.slice(0, 6)}` : ''}`
   }))), [run, compare]);
@@ -93,13 +94,22 @@ export default function WaveformWorkbench({ run, compare, revision, onSelectDevi
     download(`waveform-${run?.id.slice(0, 8)}.csv`, rows.join('\r\n'), 'text/csv;charset=utf-8');
   };
   return <>
-    {run&&<DynamicTimingPanel run={run} revision={revision}/>}
-    {run && <SignalFlowPanel run={run} revision={revision} cursor={interval.value?.a} onCursor={x => setA(String(x))} onSelectDevice={onSelectDevice}/>}
+    {guided&&run&&<div className="waveform-guided-selector"><label>결과에서 살펴볼 항목
+      <select value={activity} onChange={e=>setActivity(e.target.value as typeof activity)}>
+        <option value="plot">입력·출력 파형</option>
+        {source&&<option value="measure">커서로 값 측정</option>}
+        <option value="flow">전압·전류 흐름과 신호 시험</option>
+        {run.timing_recipe&&<option value="timing">지연 검증 결과</option>}
+      </select></label>
+      {onShowLog&&<button className="button small" onClick={()=>onShowLog(run.id)}>이 실행의 로그 열기</button>}
+    </div>}
+    {run&&(!guided||activity==='timing')&&<DynamicTimingPanel run={run} revision={revision}/>}
+    {run&&<SignalFlowPanel active={!guided||activity==='flow'} run={run} revision={revision} cursor={interval.value?.a} onCursor={x => setA(String(x))} onSelectDevice={onSelectDevice}/>}
     <WavePlot run={run} compare={compare} extra={extra} inspected={source?.wave.name.startsWith('I: ') ? source.wave : undefined}
       xRange={zoom && stats ? [stats.start, stats.end] : undefined}
       cursors={interval.value ? { a: interval.value.a, b: interval.value.b } : undefined}
       onCursor={x => cursorTarget === 'A' ? setA(String(x)) : setB(String(x))}/>
-    {source && <section className="waveform-workbench" aria-label="파형 측정 도구" data-testid="waveform-workbench">
+    {source && (!guided||activity==='measure') && <section className="waveform-workbench" aria-label="파형 측정 도구" data-testid="waveform-workbench">
       <header><div><strong>파형 측정 / Waveform lab</strong><small>{source.run.tool || '결과 파일'} · r{source.run.revision} · {source.run.id.slice(0, 8)}{source.run.workflow === 'imported-results' ? ' · 외부 파일' : ''}</small></div>
         <span className={stale ? 'wave-stale' : ''}>{stale ? `STALE · 현재 r${revision}` : '표본 기반 측정'}</span>
         <button className="button small" disabled={!stats} onClick={() => download(`measurements-${run?.id.slice(0, 8)}.json`, JSON.stringify(report(), null, 2), 'application/json')}>측정 JSON</button>

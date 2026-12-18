@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {workerRpc} from './runtime.mjs';
 import {getProductEdition} from './edition-workspace.mjs';
 import {runtimeIdentity} from './native-worker.mjs';
-import {inverterLesson,loadFromFemtoFarads,metricsFromRun,compareTrials} from '../packages/education/src/inverter.ts';
+import {inverterLesson,loadFromFemtoFarads,distinctLessonLoads,metricsFromRun,compareTrials} from '../packages/education/src/inverter.ts';
 import {summarizeLearning} from '../packages/education/src/learning-dashboard.ts';
 const root=fileURLToPath(new URL('../',import.meta.url)),uuid=/^[a-f0-9-]{36}$/,pid=/^[a-f0-9]{32}$/;
 const methods=new Set(['learning.list','learning.dashboard','learning.create','learning.open','learning.change','learning.run','learning.refresh','learning.save','learning.observe']);
@@ -58,11 +58,12 @@ async function execute(config,method,params,{invoke=workerRpc,identity=runtimeId
   if(['learning.change','learning.run'].includes(method)&&(!Number.isSafeInteger(params.expected_revision)||project.revision!==params.expected_revision))throw Object.assign(Error('설계 revision이 변경되었습니다. 실습을 다시 읽고 변경 조건을 확인하세요.'),{code:'REVISION_CONFLICT'});
   if(method==='learning.change'){
    if(!record.trials.some(t=>t.slot==='before'&&t.metrics))throw Error('변경 전 실제 해석을 완료하고 수치를 확인한 뒤 부하를 바꾸세요.');if(record.trials.some(t=>['queued','running'].includes(t.execution_status)))throw Error('실행이 끝난 뒤 조건을 바꾸세요.');const load_F=loadFromFemtoFarads(params.load_fF);
+   if(!distinctLessonLoads(project.testbench?.load_F,load_F))throw Error('현재 부하를 확인하고 다른 값을 입력하세요.');
    project=await api('schematic.apply_command',{project_id:project.id,expected_revision:project.revision,command_id:randomUUID(),command:{type:'update_testbench',settings:{load_F}}});record.context={...record.context,data_revision:project.revision};await save(record);
   }
   if(method==='learning.run'){
    if(!['before','after'].includes(params.slot))throw Error('변경 전 또는 변경 후 실행을 선택하세요.');if(record.trials.some(t=>['queued','running'].includes(t.execution_status)))throw Error('현재 실습 실행을 먼저 완료하세요.');if(record.trials.length>=16)throw Error('이 실습은 최대 16회 실행합니다. 새 실습을 시작하세요.');if(params.slot==='before'&&record.trials.some(t=>t.slot==='after'||t.slot==='before'&&t.metrics))throw Error('변경 전 결과는 보존합니다. 재실험은 새 사본에서 시작하세요.');
-   const before=record.trials.find(t=>t.slot==='before'&&t.metrics);if(params.slot==='after'&&(!before||before.conditions.load_F===project.testbench.load_F))throw Error('변경 전 수치와 다른 출력 부하를 먼저 설정하세요.');
+   const before=record.trials.find(t=>t.slot==='before'&&t.metrics);if(params.slot==='after'&&(!before||!distinctLessonLoads(before.conditions.load_F,project.testbench?.load_F)))throw Error('변경 전 수치와 다른 출력 부하를 먼저 설정하세요.');
    const scene=await api('view.get_scene',{project_id:project.id,max_shapes:2000});if(scene.truncated)throw Error('전체 예제 형상 범위가 없으므로 한 변수 비교를 보류합니다.');const doctor=await api('toolchain.doctor'),tool=doctor.tools.find(t=>t.name==='ngspice'),ctx=await context(project,doctor);
    const exported=tool?.available?await api('layout.export',{project_id:project.id,format:'oas'}):null;if(exported&&(!exported.roundtrip.geometry_equal||!/^[a-f0-9]{64}$/.test(exported.roundtrip.before_hash)))throw Error('Native geometry fingerprint unavailable');
    const trial={slot:params.slot,project_id:project.id,revision:project.revision,conditions:{...project.testbench},geometry_sha256:exported?.roundtrip.before_hash||'',geometry_hash_method:exported?'klayout-semantic-v1':undefined,circuit_sha256:circuitHash(project),run_id:null,execution_status:'unavailable',analysis_result:'unknown',tool:'ngspice',message:tool?.reason||'ngspice가 설치되지 않았습니다.',metrics:null,context:ctx};

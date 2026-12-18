@@ -87,8 +87,12 @@ export const eduLegalPages:readonly EduLegalPage[] = [
  },
 ];
 
-export type EduGuideAction='next'|'back'|'reset';
+export type EduGuideAction='next'|'back'|'reset'|{topic:string};
 export function eduGuidePage(index:number,action:EduGuideAction):number {
  const current=Number.isInteger(index)?Math.max(0,Math.min(eduLegalPages.length-1,index)):0;
+ if(typeof action==='object'){
+  const found=eduLegalPages.findIndex(page=>page.id===action.topic);
+  return found<0?current:found;
+ }
  return action==='reset'?0:Math.max(0,Math.min(eduLegalPages.length-1,current+(action==='next'?1:-1)));
 }

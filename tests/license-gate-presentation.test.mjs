@@ -45,6 +45,9 @@ test('Edu settings entry preserves the serial draft and only returns to settings
  const f=fixture();let tree=await f.boot();
  assert.equal(nodes(tree).some(node=>node.props?.className==='license-manage'),false);
  f.window.dispatchEvent(new Event('resistor:license-open'));tree=f.render();
+ const changeCode=nodes(tree).find(node=>node.type==='details');
+ assert.equal(text(nodes(changeCode).find(node=>node.type==='summary')),'다른 시리얼로 인증');
+ assert(nodes(changeCode).some(node=>node.type==='form'));
  const input=nodes(tree).find(node=>node.type==='input');input.props.onChange({target:{value:'QA_DRAFT_NEVER_SENT'}});tree=f.render();
  nodes(tree).find(node=>node.props?.className==='edu-license-help').props.onClick();tree=f.render();
  const guide=nodes(tree).find(node=>node.type?.name==='EduLegalGuide');assert.equal(guide.props.open,true);
@@ -60,6 +63,8 @@ test('Edu settings entry preserves the serial draft and only returns to settings
 
 test('an open event or Escape never authorizes an unauthenticated Edu session or dismisses its gate',async()=>{
  const f=fixture({authorized:false});let tree=await f.boot();
+ assert.equal(nodes(tree).filter(node=>node.type==='details').length,0);
+ assert(nodes(tree).some(node=>node.type==='form'));
  f.window.dispatchEvent(new Event('resistor:license-open'));tree=f.render();
  assert.equal(text(tree).includes('retained-workspace'),false);
  assert.equal(button(tree,'작업으로 돌아가기'),undefined);

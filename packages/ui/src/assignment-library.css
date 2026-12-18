@@ -8,3 +8,84 @@
 .assignment-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;margin-top:14px}.assignment-layout>nav{max-height:500px;overflow:auto;align-self:start;position:sticky;top:10px;padding-right:5px}.assignment-layout>nav>p{font-size:12px;color:var(--muted)}.assignment-list-row{display:flex;gap:5px;margin:5px 0;align-items:center}.assignment-list-row>label{padding:4px;flex-shrink:0}.assignment-list-row>button{flex:1;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0;padding:9px}.assignment-list-row small,.assignment-list-row span{font-size:10px;color:var(--muted)}.assignment-list-row strong{font-weight:550;font-size:12px}.assignment-detail{min-width:0}.assignment-scope{padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;margin:12px 0}.assignment-scope p{color:var(--muted);font-size:12px}.assignment-detail>details{margin:12px 0;padding:10px 0;border-top:1px solid var(--line)}.assignment-ref-links{display:flex;gap:6px;flex-wrap:wrap}.assignment-ref-links button{font-size:11px;padding:5px 7px}.assignment-student{border-top:1px solid var(--line);margin-top:18px}.assignment-student>label{margin:10px 0}.assignment-student fieldset{min-width:0;margin:12px 0;border:1px solid var(--line);border-radius:5px;padding:10px}.assignment-student fieldset label+label{margin-top:8px}.assignment-student legend{font-size:12px;padding:0 4px;max-width:100%}.assignment-check{flex-direction:row!important;align-items:center;gap:8px!important}.assignment-run-evidence{font-family:var(--font-mono,monospace);font-size:10px;overflow-wrap:anywhere}.assignment-student>p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .assignment-references{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.assignment-references>p{grid-column:1/-1}.assignment-references article,.assignment-saved article{padding:14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);min-width:0}.assignment-references code{display:block;white-space:normal;color:var(--accent);font:12px var(--font-mono,monospace);margin:10px 0}.assignment-references article>div{display:flex;gap:8px;flex-direction:column}.assignment-references a{font-size:11px;color:var(--accent);overflow-wrap:anywhere}.assignment-saved article{margin:12px 0}.assignment-saved article>button{margin-right:7px}.assignment-calculator{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:5px}.assignment-calculator>div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.assignment-calculator>strong{font:25px var(--font-mono,monospace);font-variant-numeric:tabular-nums}.assignment-calculator code{display:block;white-space:normal}
 @media(max-width:720px){.assignment-library{padding:0 12px 18px}.assignment-intro{display:block}.assignment-edition{display:block;margin-top:5px}.assignment-filters{grid-template-columns:1fr 1fr}.assignment-layout{grid-template-columns:1fr;gap:12px}.assignment-layout>nav{position:static;max-height:210px;border-bottom:1px solid var(--line);padding-bottom:10px}.assignment-references{grid-template-columns:1fr}.assignment-package-controls{grid-template-columns:1fr}.assignment-library h3{font-size:18px}.assignment-tabs{gap:4px}.assignment-tabs button{padding:7px 5px;font-size:11px}.assignment-calculator>div{grid-template-columns:1fr}.assignment-actions>button{max-width:100%}}
+
+/* Edu: choose one task, inspect it, then write a record. Industry keeps its catalog layout. */
+.assignment-guided{max-width:860px;margin-inline:auto;padding:8px 24px 28px;font-size:14px}
+.assignment-guided [hidden]{display:none!important}
+.assignment-guided .assignment-flow-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.assignment-guided .assignment-flow-heading>div{min-width:0}
+.assignment-guided .assignment-flow-heading span{font-size:12px;color:var(--muted)}
+.assignment-guided .assignment-flow-heading h3{font-size:24px;line-height:1.35;letter-spacing:-.025em;margin:8px 0;overflow-wrap:anywhere}
+.assignment-guided .assignment-flow-heading h3:focus{outline:none}
+.assignment-guided .assignment-flow-heading>button{flex-shrink:0;min-height:40px}
+.assignment-guided .assignment-flow-heading p{color:var(--muted);font-size:13px}
+.assignment-guided .assignment-tabs{gap:8px;margin:16px 0}
+.assignment-guided .assignment-tabs>button{min-height:44px;border-radius:10px}
+.assignment-guided .assignment-search-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;margin:20px 0 8px}
+.assignment-guided .assignment-search-bar>label>input{min-height:44px;border-radius:10px}
+.assignment-guided .assignment-filter-options{padding-top:24px}
+.assignment-guided .assignment-filter-options>summary{padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:44px;box-sizing:border-box}
+.assignment-guided .assignment-filter-options[open]{grid-column:1/-1;display:flex;flex-direction:column;padding-top:0}
+.assignment-guided .assignment-filter-options>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 0}
+.assignment-guided .assignment-package-entry{display:block;margin:12px 0 16px;padding-inline:0;border:0;background:none;color:var(--accent);font-size:12px;text-align:left}
+.assignment-guided .assignment-layout{display:block;margin-top:16px}
+.assignment-guided .assignment-layout>nav{position:static;max-height:none;overflow:visible;padding:0}
+.assignment-guided .assignment-list-row{gap:12px;margin:0;padding:0;border-bottom:1px solid var(--line)}
+.assignment-guided .assignment-list-row>button{padding:16px 12px;border:0;border-radius:0;background:transparent;gap:4px;min-height:84px}
+.assignment-guided .assignment-list-row>button[aria-pressed=true]{background:var(--panel-raised);border-radius:10px}
+.assignment-guided .assignment-list-row>button:hover{background:var(--panel-raised)}
+.assignment-guided .assignment-list-row strong{font-size:15px;font-weight:600}
+.assignment-guided .assignment-list-row small{font-size:11px}
+.assignment-guided .assignment-list-row span{font-size:12px}
+.assignment-guided .assignment-list-row>label{padding:12px}
+.assignment-guided .assignment-list-row input[type=checkbox]{width:18px;height:18px}
+.assignment-guided .assignment-pagination{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 4px}
+.assignment-guided .assignment-pagination button{min-height:44px;min-width:84px;border-radius:10px}
+.assignment-guided .assignment-pagination>span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.assignment-guided .assignment-detail-title h4{display:none}
+.assignment-guided .assignment-detail-title p{font-size:16px;line-height:1.7}
+.assignment-guided .assignment-scope{border-radius:10px;padding:16px;margin:20px 0}
+.assignment-guided .assignment-actions{gap:8px;margin:16px 0}
+.assignment-guided .assignment-actions>button{min-height:40px;border-radius:8px}
+.assignment-guided .assignment-extra-resources{padding:8px 12px;align-self:center}
+.assignment-guided .assignment-extra-resources>div{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}
+.assignment-guided .assignment-page-actions{display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+.assignment-guided .assignment-page-actions>button{min-height:48px;padding:12px 20px;border-radius:12px}
+.assignment-guided .assignment-student{border-top:0;margin-top:0}
+.assignment-guided .assignment-student h5{margin-top:0;font-size:18px}
+.assignment-guided .assignment-student>label{margin:20px 0;font-size:13px}
+.assignment-guided .assignment-student textarea{min-height:100px;padding:12px;border-radius:10px}
+.assignment-guided .assignment-references{gap:16px}
+.assignment-guided .assignment-references article,.assignment-guided .assignment-saved article{padding:20px;border-radius:12px}
+.assignment-guided .assignment-package{padding:16px;border-radius:12px}
+@media(max-width:600px){
+ .assignment-guided{padding:8px 12px 24px}
+ .assignment-guided .assignment-flow-heading{align-items:start;gap:12px}
+ .assignment-guided .assignment-flow-heading h3{font-size:21px}
+ .assignment-guided .assignment-flow-heading>button{font-size:12px;min-width:88px;padding-inline:8px}
+ .assignment-guided .assignment-search-bar{grid-template-columns:minmax(0,1fr)}
+ .assignment-guided .assignment-filter-options{padding-top:0}
+ .assignment-guided .assignment-filter-options>div{grid-template-columns:1fr}
+ .assignment-guided .assignment-page-actions>button{width:100%}
+ .assignment-guided .assignment-tabs>button{font-size:12px}
+}
+.assignment-guided .assignment-concept-questions{margin:20px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.assignment-guided .assignment-concept-questions>summary{font-size:13px}
+.assignment-guided .assignment-concept-questions fieldset{margin-top:16px;padding:16px}
+.assignment-guided :is(.assignment-related-readings,.assignment-references) details {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 4px 0;
+}
+.assignment-guided :is(.assignment-related-readings,.assignment-references) summary {
+  cursor: pointer;
+  padding: 12px 4px;
+  color: var(--text);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.assignment-guided :is(.assignment-related-readings,.assignment-references) details[open] > :not(summary) {
+  margin: 0 4px 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.assignment-guided :is(.assignment-related-readings,.assignment-references) details a {margin-inline-end:12px}

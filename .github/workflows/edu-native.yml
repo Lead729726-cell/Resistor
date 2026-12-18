@@ -2,6 +2,10 @@ name: Resistor Edu native installers
 on:
   workflow_dispatch:
     inputs:
+      engine_preflight:
+        description: Check native engines only, without licensing credentials or installer output
+        type: boolean
+        default: false
       mac_developer_id:
         description: Use approved Developer ID credentials and submit to Apple notarization
         type: boolean
@@ -123,7 +127,7 @@ jobs:
         if: (runner.os == 'macOS' && inputs.mac_developer_id) || (runner.os == 'Windows' && inputs.windows_artifact_signing)
         run: node scripts/signing-preflight.mjs --require-trusted
       - name: Verify release authority, edition identity and mathematical core
-        run: node --test --test-isolation=none tests/native-signing.test.mjs tests/edu-native-release.test.mjs tests/native-worker.test.mjs tests/licensing.test.mjs tests/product-editions.test.mjs
+        run: node --test --test-isolation=none tests/native-signing.test.mjs tests/edu-native-release.test.mjs tests/desktop-online-access.test.mjs tests/desktop-updates.test.mjs tests/edition-updates.test.mjs tests/edu-native-publication.test.mjs tests/native-worker.test.mjs tests/licensing.test.mjs tests/product-editions.test.mjs
       - run: node --import tsx --test --test-isolation=none tests/formulas/*.test.ts tests/course-*.test.ts tests/education-inverter.test.ts
       - name: Locate Windows LZMA archive extractor
         if: runner.os == 'Windows'
@@ -152,12 +156,12 @@ jobs:
           path: release/native-runtimes
           key: ${{ steps.native-cache.outputs.cache-primary-key }}
       - name: Verify official activation and finish Windows or Mac artifact
-        if: runner.os != 'Linux'
+        if: runner.os != 'Linux' && !inputs.engine_preflight
         env:
           RESISTOR_EDU_QA_SERIAL: ${{ secrets[matrix.qa_secret] }}
         run: node scripts/edu-native-release.mjs finish
       - name: Verify official activation with Linux OS keyring and finish archive
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !inputs.engine_preflight
         env:
           RESISTOR_EDU_QA_SERIAL: ${{ secrets[matrix.qa_secret] }}
           RESISTOR_EDU_QA_GNOME_KEYRING: '1'
@@ -170,7 +174,16 @@ jobs:
             printf "%s" "$qa_keyring_pass" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
             node scripts/edu-native-release.mjs finish
           '
+      - name: Preserve engine preflight only (no activation or installer)
+        if: inputs.engine_preflight
+        uses: actions/upload-artifact@v4
+        with:
+          name: Engine-preflight-only-${{ matrix.target }}
+          path: release/edu-installers/*.build-state.json
+          retention-days: 5
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.engine_preflight }}
         with:
           name: Resistor-Edu-${{ matrix.target }}
           path: |

@@ -1,0 +1,50 @@
+.puzzle-formula-visual{--pfv-r1:var(--accent,#23664d);--pfv-r2:var(--yellow,#805400);--pfv-c1:var(--accent,#23664d);--pfv-m1:var(--muted,#58635c);color:var(--text);min-width:0;margin:0 0 24px;line-height:1.6}
+.puzzle-formula-visual .pfv-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+.puzzle-formula-visual .pfv-eyebrow{color:var(--muted);font-size:12px;margin:0 0 4px}
+.puzzle-formula-visual .pfv-heading h4{font-size:22px;line-height:1.35;margin:0;font-weight:600}
+.puzzle-formula-visual .pfv-revision{font:12px var(--mono,monospace);color:var(--muted);white-space:nowrap}
+.puzzle-formula-visual button{font:inherit;cursor:pointer;color:inherit}
+.puzzle-formula-visual button:focus-visible,.puzzle-formula-visual [role=tabpanel]:focus-visible,.puzzle-formula-visual summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.puzzle-formula-visual .pfv-modes{display:flex;gap:8px;margin-bottom:16px}
+.puzzle-formula-visual .pfv-modes button{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:7px 12px;min-height:40px;font-size:13px}
+.puzzle-formula-visual .pfv-modes button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));font-weight:600}
+.puzzle-formula-visual .pfv-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);gap:8px}
+.puzzle-formula-visual .pfv-stages button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-bottom:3px solid transparent;background:transparent;border-radius:0;min-height:48px;padding:8px 4px;font-size:14px;color:var(--muted)}
+.puzzle-formula-visual .pfv-stages button span{font-size:12px;font-variant-numeric:tabular-nums}
+.puzzle-formula-visual .pfv-stages button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.puzzle-formula-visual .pfv-stage{padding:24px 8px;min-height:200px;display:flex;flex-direction:column;justify-content:center}
+.puzzle-formula-visual .pfv-equation{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(7px,1.8vw,16px);font-family:var(--mono,ui-monospace,monospace);font-size:clamp(22px,3vw,38px);line-height:1.5;font-weight:500;font-variant-numeric:tabular-nums;min-height:110px}
+.puzzle-formula-visual .pfv-equation sub{font-size:.55em;vertical-align:-.3em}
+.puzzle-formula-visual .pfv-equation sup{font-size:.6em;vertical-align:super}
+.puzzle-formula-visual .pfv-fraction{display:inline-flex;flex-direction:column;align-items:stretch;justify-content:center;max-width:100%;text-align:center;vertical-align:middle;line-height:1.55}
+.puzzle-formula-visual .pfv-fraction>span{padding:2px 8px;display:flex;align-items:center;justify-content:center;min-width:1.2em}
+.puzzle-formula-visual .pfv-fraction>span:first-child{border-bottom:2px solid currentColor}
+.puzzle-formula-visual .pfv-sum{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.puzzle-formula-visual .pfv-term{padding:2px 4px;border-radius:4px;white-space:nowrap;border-bottom:2px solid transparent}
+.puzzle-formula-visual .pfv-term[data-focused=true]{border-bottom-color:currentColor;background:color-mix(in srgb,currentColor 9%,transparent)}
+.puzzle-formula-visual .pfv-r1{color:var(--pfv-r1)}
+.puzzle-formula-visual .pfv-r2{color:var(--pfv-r2)}
+.puzzle-formula-visual .pfv-c1{color:var(--pfv-c1)}
+.puzzle-formula-visual .pfv-m1{color:var(--pfv-m1)}
+.puzzle-formula-visual .pfv-prompt{color:var(--muted);font-size:13px;line-height:1.7;text-align:center;margin:16px auto 0;max-width:54ch}
+.puzzle-formula-visual .pfv-result,.puzzle-formula-visual .pfv-engine-state{text-align:center;min-width:0}
+.puzzle-formula-visual .pfv-result>span{display:block;color:var(--muted);font-size:13px}
+.puzzle-formula-visual .pfv-result>strong{display:block;font-size:clamp(28px,5vw,52px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.4;margin:10px 0;overflow-wrap:anywhere}
+.puzzle-formula-visual .pfv-result p,.puzzle-formula-visual .pfv-engine-state p{font-size:14px;color:var(--muted);margin:8px 0}
+.puzzle-formula-visual .pfv-engine-state strong{font-size:clamp(24px,4vw,32px);line-height:1.4}
+.puzzle-formula-visual .pfv-missing{font-family:var(--mono,monospace)}
+.puzzle-formula-visual .pfv-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.puzzle-formula-visual .pfv-part{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
+.puzzle-formula-visual .pfv-part[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.puzzle-formula-visual .pfv-part-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.puzzle-formula-visual .pfv-part-top b{font-size:15px}
+.puzzle-formula-visual .pfv-part-mark{height:24px;width:64px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linejoin:round;flex-shrink:0}
+.puzzle-formula-visual .pfv-part>strong{font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.puzzle-formula-visual .pfv-part>small{font-size:11px;line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
+.puzzle-formula-visual .pfv-secondary-equation{font-size:14px;font-family:var(--mono,monospace);margin:16px 0 0;line-height:1.8;overflow-wrap:anywhere}
+.puzzle-formula-visual .pfv-secondary-equation span{color:var(--muted);font:12px system-ui,sans-serif}
+.puzzle-formula-visual .pfv-scope{border-top:1px solid var(--line);margin-top:20px;padding-top:0}
+.puzzle-formula-visual .pfv-scope summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:13px;color:var(--muted)}
+.puzzle-formula-visual .pfv-scope p{font-size:12px;line-height:1.75;color:var(--muted);margin:6px 0}
+@media(max-width:480px){.puzzle-formula-visual .pfv-heading{align-items:start}.puzzle-formula-visual .pfv-heading h4{font-size:19px}.puzzle-formula-visual .pfv-stage{padding:20px 0;min-height:180px}.puzzle-formula-visual .pfv-stages{gap:2px}.puzzle-formula-visual .pfv-stages button{font-size:12px;gap:4px}.puzzle-formula-visual .pfv-equation{font-size:22px;gap:6px}.puzzle-formula-visual .pfv-fraction>span{padding:2px 4px}.puzzle-formula-visual .pfv-parts{grid-template-columns:repeat(2,minmax(0,1fr))}.puzzle-formula-visual .pfv-part{padding:10px}.puzzle-formula-visual .pfv-result>strong{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.puzzle-formula-visual *{scroll-behavior:auto}}

@@ -1,0 +1,68 @@
+.edu-circuit-figure {
+  margin: 0;
+  min-width: 0;
+  color: var(--text);
+  background: var(--canvas);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.edu-circuit-figure figcaption,
+.edu-divider-controls {
+  padding: 8px 16px;
+  min-height: 40px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.edu-circuit-figure figcaption {border-bottom: 1px solid var(--line-soft)}
+.edu-circuit-figure figcaption strong {font-size: 13px; color: var(--text)}
+.edu-circuit-figure figcaption small, .edu-divider-controls legend {font-size: 12px; color: var(--muted)}
+.edu-divider-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--grid-color) 82%, transparent) .9px, transparent 1px);
+  background-size: 12px 12px;
+}
+.edu-divider-wire {color: var(--text)}
+.edu-divider-tap, .edu-divider-variable {stroke: var(--accent)}
+.edu-divider-junction {fill: var(--accent); stroke: var(--accent)}
+.edu-divider-label {font: 13px var(--mono); fill: var(--muted)}
+.edu-divider-tap-label, .edu-divider-reading {fill: var(--accent)}
+.edu-divider-reading {font-size: 28px; font-weight: 600}
+.edu-divider-announcement, .edu-divider-controls input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.edu-divider-controls {
+  display: flow-root;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel);
+  min-inline-size: 0;
+}
+.edu-divider-controls legend {float: left; padding: 8px 0; line-height: 20px}
+.edu-divider-controls>div {float: right; display: flex; gap: 4px}
+.edu-divider-controls label {position: relative; cursor: pointer}
+.edu-divider-controls label span {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: 13px/18px var(--mono);
+  color: var(--muted);
+}
+.edu-divider-controls input:checked+span {border-color: var(--line); color: var(--text); background: var(--panel-raised); font-weight: 600}
+.edu-divider-controls label:hover span {color: var(--accent)}
+.edu-divider-controls input:focus-visible+span {outline: 2px solid var(--accent); outline-offset: 1px}
+@media (pointer:coarse) {
+  .edu-divider-controls label span {padding-block: 12px}
+  .edu-divider-controls legend {padding-block: 12px}
+}

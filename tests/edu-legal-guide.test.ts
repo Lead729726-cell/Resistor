@@ -29,6 +29,8 @@ test('help navigation is bounded, reversible and resettable without creating a c
  assert.equal(eduGuidePage(page,'back'),0);
  assert.equal(eduGuidePage(4,'reset'),0);
  assert.equal(eduGuidePage(NaN,'reset'),0);
+ for(const [index,topic] of eduLegalPages.entries())assert.equal(eduGuidePage(0,{topic:topic.id}),index);
+ assert.equal(eduGuidePage(2,{topic:'missing'}),2);
  assert.equal(JSON.stringify(eduLegalPages),original);
 });
 

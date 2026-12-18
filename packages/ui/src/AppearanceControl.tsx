@@ -30,10 +30,16 @@ export default function AppearanceControl({open:controlledOpen,onOpenChange,onBa
   useEffect(()=>{if(open)setStep(1);},[open]);
   if(educationMode)return <>
     {!hideTrigger&&<button ref={trigger} type="button" className="appearance-trigger" data-testid="appearance-open" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>화면 스타일</button>}
-    <EduDepthDialog open={open} title={step===1?'편안한 밝기를 고르세요':'내 작업대의 색을 고르세요'} subtitle="설정 · 화면 스타일" step={{current:step,total:2}} onClose={()=>setOpen(false)} onBack={step===2?()=>setStep(1):onBack} footer={<button className="button primary" onClick={()=>step===1?setStep(2):setOpen(false)}>{step===1?'다음 →':'설정 마치기'}</button>}>
+    <EduDepthDialog hideLectureAction open={open} title={step===1?'화면 밝기':'작업대 색상'} subtitle="설정 · 화면 스타일" step={{current:step,total:2}} onClose={()=>setOpen(false)} onBack={step===2?()=>setStep(1):onBack} footer={<button className="button primary" onClick={()=>step===1?setStep(2):setOpen(false)}>{step===1?'색상 고르기 →':'완료'}</button>}>
       <div data-testid="appearance-panel">
-      {step===1?<><p>변경한 화면을 바로 확인할 수 있어요. 시스템을 선택하면 기기의 밝기 설정을 따릅니다.</p><div className="appearance-mode-group" role="radiogroup" aria-label="색상 모드" onKeyDown={event=>arrowChoice(event,modeOptions.map(mode=>mode.id),appearance.mode,mode=>setAppearance({mode}))}>{modeOptions.map(mode=><button type="button" key={mode.id} role="radio" aria-checked={appearance.mode===mode.id} tabIndex={appearance.mode===mode.id?0:-1} data-testid={`appearance-mode-${mode.id}`} onClick={()=>setAppearance({mode:mode.id})}>{mode.name}</button>)}</div></>:<><p>기본 실험 노트는 홈페이지와 같은 디자인입니다. 기존 스킨도 사용할 수 있어요.</p><div className="edu-focused-options" role="radiogroup" aria-label="스킨" onKeyDown={event=>arrowChoice(event,skinIds,appearance.skin,skin=>setAppearance({skin}))}>{skinIds.map(id=><button className="edu-depth-choice" type="button" key={id} role="radio" aria-checked={appearance.skin===id} tabIndex={appearance.skin===id?0:-1} data-testid={`appearance-skin-${id}`} onClick={()=>setAppearance({skin:id})}><strong>{SKINS[id].name}</strong><small>{SKINS[id].description}</small></button>)}</div></>}
-      <p className="appearance-current" data-testid="appearance-current">{SKINS[appearance.skin].name} · {appearance.resolved==='dark'?'다크':'라이트'} · 이 기기의 Edu에 저장</p>
+      {step===1?<><p>시스템을 고르면 기기의 밝기 설정을 따릅니다.</p><div className="appearance-mode-group" role="radiogroup" aria-label="색상 모드" onKeyDown={event=>arrowChoice(event,modeOptions.map(mode=>mode.id),appearance.mode,mode=>setAppearance({mode}))}>{modeOptions.map(mode=><button type="button" key={mode.id} role="radio" aria-checked={appearance.mode===mode.id} tabIndex={appearance.mode===mode.id?0:-1} data-testid={`appearance-mode-${mode.id}`} onClick={()=>setAppearance({mode:mode.id})}>{mode.name}</button>)}</div></>:<div className="edu-focused-options edu-skin-options" role="radiogroup" aria-label="스킨" onKeyDown={event=>arrowChoice(event,skinIds,appearance.skin,skin=>setAppearance({skin}))}>{skinIds.map(id=>{
+        const skin=SKINS[id],colors=skin[appearance.resolved];
+        return <button className="edu-depth-choice" type="button" key={id} role="radio" aria-checked={appearance.skin===id} tabIndex={appearance.skin===id?0:-1} data-testid={`appearance-skin-${id}`} onClick={()=>setAppearance({skin:id})}>
+          <span className="edu-skin-swatches" aria-hidden="true">{[colors.bg,colors['panel-raised'],colors.accent].map((color,index)=><i key={index} style={{backgroundColor:color}}/>)}</span>
+          <strong title={skin.description}>{skin.name}</strong><span className="edu-skin-checked" aria-hidden="true">{appearance.skin===id?'✓':''}</span>
+        </button>;
+      })}</div>}
+      <p className="appearance-current" data-testid="appearance-current">{SKINS[appearance.skin].name} · {appearance.resolved==='dark'?'다크':'라이트'}</p>
       </div>
     </EduDepthDialog>
   </>;

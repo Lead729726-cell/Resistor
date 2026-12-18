@@ -21,8 +21,8 @@ function desktopSessionFixture({authorized=true,edition='edu',title='Resistor Ed
   return {
    getByRole:(role,options)=>locator(role,options,key),
    async waitFor({state='visible'}={}){
-    if(role==='button')assert.equal(name,'Resistor Edu');
-    else if(name==='Resistor Edu 시리얼 인증')assert.equal(screen,'management');
+    if(role==='button')assert.equal(name,'Resistor Edu 학습 홈');
+    else if(name==='Resistor Edu 기기 사용권')assert.equal(screen,'management');
     else if(name==='앱 설정')assert.equal(screen==='settings',state!=='hidden');
     actions.push('observe '+key+' '+state);
    },
@@ -85,6 +85,13 @@ test('native CUA observations must bind every actual result to the exact package
  const checks=['activation_checked','window_loaded','license_required_before_activation','engine_rpc_checked','lease_released'];
  const observed={...binding,verification_method:'native-cua',checked_at:new Date().toISOString(),edition_title:'Resistor Edu',...Object.fromEntries(checks.map(name=>[name,true])),observations:checks.map(check=>({check,evidence:'Unit fixture observation; not product QA'}))};
  assert(assertEduDesktopEvidence(observed,binding));
+ const current={...binding,version:'0.34.0'};
+ const automated={...observed,...current,verification_method:'automated-electron'};
+ assert.throws(()=>assertEduDesktopEvidence(automated,current));
+ automated.online_access_checked=true;
+ assert.throws(()=>assertEduDesktopEvidence(automated,current));
+ automated.management_ui_checked=true;
+ assert.equal(assertEduDesktopEvidence(automated,current),true);
  for(const mutate of [d=>d.source_revision='d'.repeat(40),d=>d.packaged_executable_sha256='e'.repeat(64),d=>d.runtime_manifest_sha256='f'.repeat(64),d=>d.target='macos-arm64',d=>d.observations.pop(),d=>d.activation_checked=false,d=>d.verification_method='assumed',d=>d.checked_at='not-a-date']){const changed=structuredClone(observed);mutate(changed);assert.throws(()=>assertEduDesktopEvidence(changed,binding));}
 });
 

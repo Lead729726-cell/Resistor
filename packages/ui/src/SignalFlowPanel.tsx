@@ -11,8 +11,8 @@ function save(name: string, data: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export default function SignalFlowPanel({ run, revision, cursor, onCursor, onSelectDevice }: {
-  run: Run; revision: number; cursor?: number; onCursor: (x: number) => void; onSelectDevice?: (id: string) => void;
+export default function SignalFlowPanel({ run, revision, cursor, onCursor, onSelectDevice, active=true }: {
+  run: Run; revision: number; cursor?: number; onCursor: (x: number) => void; onSelectDevice?: (id: string) => void; active?: boolean;
 }) {
   const arrowId = useId().replaceAll(':', '');
   const prepared = useMemo(() => {
@@ -44,10 +44,11 @@ export default function SignalFlowPanel({ run, revision, cursor, onCursor, onSel
     Math.max(input.wave.x[0], output.wave.x[0]) + (i + .5) / 8 * (Math.min(input.wave.x.at(-1)!, output.wave.x.at(-1)!) - Math.max(input.wave.x[0], output.wave.x[0]))).join(', ') : '', [input, output]);
   useEffect(() => { setResult(null); setError(null); }, [input, output, mode, times, settle, windowText, low, high, bits, analogMin, analogMax, revision, run.freshness]);
   useEffect(() => {
+    if(!active){if(playing)setPlaying(false);return;}
     if (!playing || end <= start || flow?.xUnit !== 's') return;
     const timer = setInterval(() => { const next = x + (end - start) / 100; if (next >= end) { onCursor(end); setPlaying(false); } else onCursor(next); }, 150);
     return () => clearInterval(timer);
-  }, [playing, x, start, end, flow?.xUnit, onCursor]);
+  }, [active, playing, x, start, end, flow?.xUnit, onCursor]);
   const provenance = { run_id: run.id, project_id: run.project_id, revision: run.revision, current_revision: revision,
     freshness: stale ? 'stale' : 'current', tool: run.tool, workflow: run.workflow, execution_status: run.execution_status,
     analysis_result: run.analysis_result, native_execution: run.native_execution, imported_source: run.imported_source,
@@ -62,6 +63,7 @@ export default function SignalFlowPanel({ run, revision, cursor, onCursor, onSel
       setResult(testSignalResponse(input?.wave || null, output.wave, config)); setError(null);
     } catch (e) { setResult(null); setError(e instanceof Error ? e.message : String(e)); }
   };
+  if(!active)return null;
   return <section className="signal-flow-panel" data-testid="signal-flow-panel" aria-label="전압·전류 및 신호 시험">
     <header><div><strong>전압·전류 흐름 / Signal flow</strong><small>같은 실행의 넷 전압과 signed 단자 전류 · r{run.revision}</small></div>
       <span className={stale ? 'sf-bad' : ''}>{stale ? 'STALE · 이전 설계 결과' : run.workflow === 'imported-results' ? '가져온 해석 표본' : '실제 해석 표본'}</span>
