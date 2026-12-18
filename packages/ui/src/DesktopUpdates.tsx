@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {localRpc} from '@mos/contracts';
+import {onlineAccessStatus} from '../../contracts/src/online-access';
 import {RELEASES_URL,DOWNLOAD_SITE,type AvailableUpdate} from '../../../apps/desktop/update-feed.mjs';
 import metadata from '../../../package.json';
 import {productEdition,educationMode} from './product-edition';
@@ -13,6 +14,18 @@ type Props={inline?:boolean;open?:boolean;onOpenChange?:(open:boolean)=>void;onB
 export default function DesktopUpdates({inline=false,open:controlledOpen,onOpenChange,onBack,hideTrigger=false,onReadyChange}:Props={}){
   const native=!!window.mos,[internalOpen,setInternalOpen]=useState(false),[state,setState]=useState<UpdateState|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const open=controlledOpen??internalOpen;
+  const [waitingForAccess,setWaitingForAccess]=useState(false);
+  useEffect(()=>{
+    if(!open||!native||!educationMode)return;
+    let request=0;
+    const inspect=()=>{
+      const id=++request;
+      void onlineAccessStatus().then(status=>{if(id===request)setWaitingForAccess(status.required&&!status.acknowledged);})
+        .catch(()=>{if(id===request)setWaitingForAccess(false);});
+    };
+    inspect();window.addEventListener('resistor:online-access-changed',inspect);
+    return()=>{request++;window.removeEventListener('resistor:online-access-changed',inspect);};
+  },[open,native]);
   const setOpen=(value:boolean)=>{if(controlledOpen===undefined)setInternalOpen(value);onOpenChange?.(value);};
   const [browserPlatform,setBrowserPlatform]=useState(educationMode?'':'windows');
   const dialogRef=useRef<HTMLElement>(null);
@@ -57,6 +70,7 @@ export default function DesktopUpdates({inline=false,open:controlledOpen,onOpenC
   const content=<div className="update-body">
       <div className="update-summary"><span>현재 <code>v{state?.currentVersion??metadata.version}</code></span><strong role="status">{!native&&busy?'확인 중…':error?'요청 실패':labels[state?.status??'idle']??state?.status}</strong></div>
       {!native&&<><p>설치할 기기의 운영체제와 칩을 선택한 뒤 최신 파일을 확인하세요.</p><label>운영체제 <select aria-label="업데이트 운영체제" value={browserPlatform} disabled={busy} onChange={e=>{setBrowserPlatform(e.target.value);setState(null);setError('');}}>{educationMode&&<option value="" disabled>설치할 환경 선택</option>}<option value="windows">Windows · Intel / AMD x64</option><option value="windows-arm64">Windows · ARM64</option><option value="macos">Mac · Apple Silicon (M1 이후)</option><option value="macos-intel">Mac · Intel</option><option value="linux">Linux · x64</option></select></label></>}
+      {native&&educationMode&&waitingForAccess&&state?.settings.automatic&&<p className="update-note" role="status">자동 다운로드가 대기 중입니다. ‘지금 확인’을 눌러 온라인 이용 확인을 마치면 자동으로 새 버전을 확인합니다.</p>}
       {native&&state&&(educationMode?<details><summary>자동 업데이트 설정</summary>{automaticSettings}</details>:automaticSettings)}
       {state?.update&&<><h3>v{state.update.version} {state.update.preview&&<span className="tag">PREVIEW</span>}</h3><p><code>{state.update.asset.name}</code> · {size(state.update.asset.bytes)}</p><details><summary>변경 내용</summary><pre className="update-notes">{state.update.notes||'릴리스 페이지에서 변경 내용을 확인하세요.'}</pre></details><details><summary>공식 파일 SHA-256</summary><code className="update-hash">{state.update.asset.sha256}</code></details>{!native&&<a className="button primary" href={state.update.asset.url} rel="noreferrer">설치 파일 다운로드</a>}</>}
       {state?.status==='downloading'&&<div className="update-progress"><progress aria-label="업데이트 다운로드 진행률" value={state.downloadedBytes} max={state.totalBytes}/><span>{size(state.downloadedBytes)} / {size(state.totalBytes)} · {state.totalBytes?Math.floor(state.downloadedBytes/state.totalBytes*100):0}%</span></div>}

@@ -1,10 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createRequire} from 'node:module';
 import {dockerEnvironment,dockerExecutable} from '../scripts/docker-cli.mjs';
+// The upgrade case seeds the actual examples and can copy over a gigabyte.
+// Clean up only the unique sandbox created by this test, including on assertion failure.
+async function testWorkspace(t,prefix){
+  const parent=path.resolve(os.tmpdir()),dir=await mkdtemp(path.join(parent,prefix));
+  t.after(async()=>{
+    assert.equal(path.dirname(dir),parent);
+    assert.equal(path.basename(dir).slice(0,-6),prefix);
+    await rm(dir,{recursive:true,force:true});
+  });
+  return dir;
+}
 const require=createRequire(import.meta.url);
 const {prepareWorkspace}=require('../apps/desktop/workspace.cjs');
 const {macMenuTemplate}=require('../apps/desktop/menu.cjs');
@@ -32,8 +43,8 @@ test('Windows uses its normal CLI lookup and supplied environment',async()=>{
   assert.equal(await dockerExecutable({platform:'win32',env:{}}),'docker');
   assert.deepEqual(dockerEnvironment({platform:'win32',env:{PATH:'C:\\Docker',MARKER:'retained'}}),{PATH:'C:\\Docker',MARKER:'retained'});
 });
-test('read-only app resources seed user data; later app replacement preserves edits and adds new samples',async()=>{
-  const temp=await mkdtemp(path.join(os.tmpdir(),'register-mac-workspace-')),root=path.join(temp,'Applications/Register.app/Contents/Resources/app'),userData=path.join(temp,'User Data');
+test('read-only app resources seed user data; later app replacement preserves edits and adds new samples',async t=>{
+  const temp=await testWorkspace(t,'register-mac-workspace-'),root=path.join(temp,'Applications/Register.app/Contents/Resources/app'),userData=path.join(temp,'User Data');
   for(const folder of ['workers','adapters','examples','platform/commercial']){await mkdir(path.join(root,folder),{recursive:true});await writeFile(path.join(root,folder,'seed.txt'),'original');}
   await writeFile(path.join(root,'.dockerignore'),'.runtime\n.secrets\n');
   const options={root,userData,executable:path.join(root,'Register'),packaged:true};
@@ -55,8 +66,8 @@ test('Mac menus have native quit/edit/window roles and circuit commands reach th
   assert.deepEqual(commands,['save','undo','redo','new','open','shortcuts','updates']);assert(items.some(i=>i.role==='paste'));
 });
 
-test('only release development packages reuse a checkout; an installed app under that checkout seeds its own user data',async()=>{
-  const temp=await mkdtemp(path.join(os.tmpdir(),'register-installed-workspace-')),checkout=path.join(temp,'checkout'),root=path.join(temp,'bundle'),userData=path.join(temp,'user-data');
+test('only release development packages reuse a checkout; an installed app under that checkout seeds its own user data',async t=>{
+  const temp=await testWorkspace(t,'register-installed-workspace-'),checkout=path.join(temp,'checkout'),root=path.join(temp,'bundle'),userData=path.join(temp,'user-data');
   for(const folder of ['workers','adapters','examples','platform/commercial']){await mkdir(path.join(root,folder),{recursive:true});await writeFile(path.join(root,folder,'seed.txt'),'packaged');}
   await writeFile(path.join(root,'.dockerignore'),'.runtime\n');
   await mkdir(path.join(checkout,'.runtime'),{recursive:true});await mkdir(path.join(checkout,'workers/eda'),{recursive:true});
@@ -67,8 +78,8 @@ test('only release development packages reuse a checkout; an installed app under
   assert.equal(await readFile(path.join(checkout,'workers/eda/server.py'),'utf8'),'checkout source');
 });
 
-test('r4 reopening an r3 design folder restores missing server and backend files without changing designs',async()=>{
-  const temp=await mkdtemp(path.join(os.tmpdir(),'register-r3-workspace-upgrade-')),userData=path.join(temp,'User Data'),workspace=path.join(userData,'workspace');
+test('r4 reopening an r3 design folder restores missing server and backend files without changing designs',async t=>{
+  const temp=await testWorkspace(t,'register-r3-workspace-upgrade-'),userData=path.join(temp,'User Data'),workspace=path.join(userData,'workspace');
   await mkdir(path.join(workspace,'.runtime/eda'),{recursive:true});await mkdir(path.join(workspace,'workers/eda'),{recursive:true});
   await writeFile(path.join(workspace,'.runtime/eda/user-design'),'keep circuit');await writeFile(path.join(workspace,'workers/eda/Dockerfile'),'user engine customization');
   await prepareWorkspace({root:process.cwd(),userData,executable:path.join(temp,'Applications/Register.app/Contents/MacOS/Register'),packaged:true});

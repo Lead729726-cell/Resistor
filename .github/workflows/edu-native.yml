@@ -2,6 +2,13 @@ name: Resistor Edu native installers
 on:
   workflow_dispatch:
     inputs:
+      apple_silicon_runner:
+        description: Standard Apple Silicon runner for this build
+        type: choice
+        options:
+          - macos-26
+          - macos-15
+        default: macos-26
       engine_preflight:
         description: Check native engines only, without licensing credentials or installer output
         type: boolean
@@ -20,7 +27,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: edu-native-${{ github.ref }}
+  # Preflights do not use QA seats. Serialize licensed builds by release branch.
+  group: edu-native-${{ github.ref }}-${{ inputs.engine_preflight && github.sha || 'release' }}
   cancel-in-progress: false
 jobs:
   build:
@@ -36,7 +44,7 @@ jobs:
             arch: x64
             target: windows-x64
             qa_secret: RESISTOR_EDU_QA_SERIAL_WINDOWS_X64
-          - runner: macos-15
+          - runner: ${{ inputs.apple_silicon_runner == 'macos-26' && 'macos-26' || 'macos-15' }}
             platform: darwin
             arch: arm64
             target: macos-arm64

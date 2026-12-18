@@ -1,7 +1,7 @@
 import {editionRelease} from './fixtures/edition-release.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,lstat,symlink,access} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,readFile,lstat,symlink,access,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -93,4 +93,19 @@ test('tree and install plan cannot target another directory',async()=>{
   const folder=await mkdtemp(path.join(os.tmpdir(),'resistor-update-paths-'));await assert.rejects(applyInstallation({home:folder,target:path.dirname(folder),staging:path.join(folder,'x'),folder,version:'0.23.0',platform:'darwin'}));
   // Symlink tests are executed on Unix where link creation needs no Windows privilege.
   if(process.platform!=='win32'){await symlink(os.tmpdir(),path.join(folder,'escape'));await assert.rejects(validateTree(folder));}
+});
+
+test('Edu opts back in immediately while identical settings, opt-out and repeated callbacks stay quiet',async t=>{
+  const userData=await mkdtemp(path.join(os.tmpdir(),'resistor-update-toggle-'));t.after(()=>rm(userData,{recursive:true,force:true}));
+  let requests=0;
+  const updater=new DesktopUpdater({edition:'edu',version:'0.34.0',platform:'win32',arch:'x64',userData,clock:()=>1700000000000,fetchImpl:async()=>{requests++;return new Response('[]');}});
+  await updater.initialize();
+  const check=async()=>{await updater.check({automatic:true});return requests;};
+  const change=(automatic,channel='stable')=>updater.rpc('desktop.update.preferences',{automatic,channel});
+  assert.equal(await check(),1);
+  await change(false);assert.equal(await check(),1);
+  await change(true);assert.equal(await check(),2);assert.equal(await check(),2);
+  await change(true);assert.equal(await check(),2);
+  await change(true,'preview');assert.equal(await check(),3);
+  await change(false,'preview');assert.equal(await check(),3);
 });

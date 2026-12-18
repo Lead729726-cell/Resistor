@@ -104,7 +104,11 @@ async function boot(){
           if(!url)return {ok:false,error:{code:'UPDATE_ERROR',message:'확인된 릴리스가 없습니다.'}};
           await shell.openExternal(url);return {ok:true,result:updater.status()};
         }
-        try{return {ok:true,result:await updater.rpc(payload.method,payload.params??{})};}catch(e){return {ok:false,error:{code:'UPDATE_ERROR',message:e.message}};}
+        try{
+          const result=await updater.rpc(payload.method,payload.params??{});
+          if(productEdition.edition==='edu'&&payload.method==='desktop.update.preferences'&&result.settings.automatic)checkAutomatically();
+          return {ok:true,result};
+        }catch(e){return {ok:false,error:{code:'UPDATE_ERROR',message:e.message}};}
       }
       if(payload.method==='desktop.diagnostics'){
         if(Object.keys(payload.params??{}).length)return {ok:false,error:{code:'INVALID_PARAMETER',message:'환경 진단은 사용자 경로나 명령을 받지 않습니다.'}};

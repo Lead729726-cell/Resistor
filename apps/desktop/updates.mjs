@@ -35,6 +35,9 @@ export class DesktopUpdater{
     if(this.active)throw Error('업데이트 작업이 끝난 뒤 설정을 변경하세요.');
     if(Object.keys(p).some(k=>!['automatic','channel'].includes(k))||typeof p.automatic!=='boolean'||!['stable','preview'].includes(p.channel))throw Error('업데이트 설정이 잘못되었습니다.');
     const temporary=path.join(this.folder,'preferences-'+randomUUID()+'.json');await writeFile(temporary,JSON.stringify(p),{flag:'wx',mode:0o600});await rename(temporary,path.join(this.folder,'preferences.json'));
+    // A deliberate opt-in or channel switch starts a new check cycle. Keep
+    // repeated saves of the same preferences subject to the normal throttle.
+    if(this.edition==='edu'&&p.automatic&&(!this.state.settings.automatic||p.channel!==this.state.settings.channel))this.lastAuto=-Infinity;
     this.state.settings={automatic:p.automatic,channel:p.channel};this.state.update=null;this.file=null;this.state.status='idle';return this.status();
   }
   async check({automatic=false}={}){
